@@ -1,0 +1,157 @@
+# Quickstart: Databricks Weather MCP Agent
+
+This guide validates the current-weather, forecast, and recommendation paths
+locally and in Databricks. Exact CLI syntax should be confirmed against the
+installed Databricks and Agent Bricks CLI versions.
+
+## Prerequisites
+
+- A Unity Catalog-enabled Databricks workspace with Databricks Apps and
+  Agent Bricks CLI/Agent Runtime available in the workspace region.
+- OAuth access to the workspace, permission to create/deploy apps and agents,
+  and `CAN MANAGE` on the Lakebase project to add it as an app resource.
+- Python 3.12, `uv`, Databricks CLI, and Agent Bricks CLI for local development.
+- Network access to Open-Meteo.
+
+Open-Meteo's public free API is suitable for this non-commercial course exercise,
+requires no API key, has a 10,000-request daily limit, and has no uptime
+guarantee. Include Open-Meteo attribution in the submission README.
+
+## Local Development
+
+1. Install the MCP server dependencies:
+
+   ```bash
+   python -m pip install -r mcp_server/requirements.txt
+   ```
+
+2. Start the server:
+
+   ```bash
+   python mcp_server/weather_mcp_server.py
+   ```
+
+   Confirm the Streamable HTTP endpoint responds at the configured `/mcp` path.
+3. Use an MCP client to list the tools and inspect their input schemas.
+4. Call each tool with one known location. Confirm successful current weather,
+   forecast, and recommendation outputs.
+5. Call each tool with a relevant failure case, including a nonexistent or
+   ambiguous place and an invalid day count/date where supported. Confirm errors
+   are clear and no fabricated weather is returned.
+6. Make at least one real Open-Meteo request when the provider is available.
+   Record the request and expected output in `docs/demonstrations.md`.
+
+## Databricks MCP App
+
+1. Create a Databricks App for the contents of `mcp_server/`.
+2. Confirm `app.yaml` starts the service on `0.0.0.0` and
+   `DATABRICKS_APP_PORT` (default 8000), with Streamable HTTP at `/mcp`.
+3. Deploy the app and copy its HTTPS URL.
+4. Connect an MCP client to `<app-url>/mcp` using Databricks OAuth; confirm tool
+   discovery and one read-only weather call.
+
+## Agent Bricks Agent
+
+1. Scaffold the Agent Bricks CLI LangGraph project:
+
+   ```bash
+   agentbricks init --framework langgraph agent
+   ```
+
+2. Configure `agent/mcps.py` with a Databricks MCP server using the deployed
+   App URL ending in `/mcp`.
+3. Add the system prompt from `docs/agent-system-prompt.md`, then run the agent
+   locally from the generated project:
+
+   ```bash
+   cd agent
+   agentbricks dev
+   ```
+4. Ask at least three natural-language questions: one current-conditions
+   question, one multi-day forecast question, and one recommendation question.
+   Confirm each answer includes the relevant tool call and provider-derived
+   facts.
+5. Deploy the agent with `agentbricks deploy`. Grant the deployed agent's
+   service principal `CAN USE` permission on the MCP App.
+6. Repeat the three questions against the deployed agent. Save each question,
+   tool call, and final answer in `docs/demonstrations.md`.
+
+The MCP App is connected directly by URL as an external MCP tool. Databricks
+documents that an App-hosted MCP server cannot itself be registered as a Unity
+Gateway MCP Service; do not treat that unsupported registration step as a
+deployment blocker.
+
+## Incremental Databricks Checkpoints
+
+Deploy and smoke-check each core capability on the Databricks platform before
+moving to the next user story:
+
+1. After US1, deploy the MCP App, configure its URL and `CAN USE` permission
+   for the agent, deploy the agent, and verify a current-weather question.
+2. After US2, redeploy the MCP App and agent, then verify a multi-day forecast
+   and an invalid day-count response.
+3. After US3, redeploy the MCP App and agent, then verify an umbrella
+   recommendation and both jacket cases: low below 15°C with high at or below
+   23°C recommends a jacket; high above 23°C does not, even when the low is
+   below 15°C. Confirm the forecast range and thresholds are provided.
+4. Once all three checkpoints pass, repeat the three submission demonstrations
+   against the final deployed agent and record them in
+   `docs/demonstrations.md`.
+
+## Lakebase and Dashboard
+
+1. Create a Lakebase Postgres database in the workspace and initialize the
+   interaction table using `dashboard/sql/init.sql`.
+2. In Databricks Apps, add the Lakebase database as a resource to the deployed
+   Agent Runtime app. Agent Runtime runs as that app's service principal; adding
+   the resource creates its Postgres role and injects the `PG*` connection
+   settings. `agentbricks deploy` does not automatically attach Lakebase.
+   Configure the non-secret `LAKEBASE_ENDPOINT` setting with the endpoint
+   identifier (`projects/<project-id>/branches/<branch-id>/endpoints/<endpoint-id>`).
+3. Before implementing the writer, use the authenticated AgentKit workspace
+   client to generate a short-lived database credential and verify an SSL
+   Postgres connection as the agent app's service principal. Grant only the
+   required schema/table privileges, including `INSERT`; verify whether the
+   resource's database-level `CREATE` grant can be revoked safely, and document
+   it if not.
+4. Add the Lakebase database as a resource to the dashboard Databricks App.
+   Grant the dashboard identity only schema `USAGE` and table `SELECT` for
+   interaction data. Review the resource's database-level `CONNECT` and
+   `CREATE` grants and document any grant that cannot be safely revoked. Grant
+   the cleanup job identity only the permission to delete eligible expired
+   records. Do not put credentials in source or checked-in config.
+5. If the Agent Runtime app cannot use the direct Postgres path, stop before
+   implementing persistence and revise the plan/contract to use the Lakebase
+   Data API over HTTPS with the AgentKit workspace authorization headers. Verify
+   the service-principal identity and table permissions for that path first.
+6. Configure a daily Databricks Workflow to run `dashboard/cleanup.py` with an
+   identity permitted to delete expired rows outside the 50-record floor.
+7. Deploy `dashboard/` as a separate Databricks App and restrict access to
+   authorized workspace users.
+8. Ask the deployed agent a weather question. Open the dashboard and select
+   **Refresh**; verify that the question, resolved place, tool activity,
+   outcome, answer, and timestamp appear.
+9. Verify the empty state, a Lakebase-unavailable error state, newest-first
+   ordering, the 50-record display limit, and retention: all records from the
+   previous 30 days plus the 50 newest remain, while older records outside the
+   newest 50 are deleted by the daily workflow. Confirm that a failed
+   interaction-record write does not prevent the agent from returning a
+   successful weather answer.
+
+## Expected Outcomes
+
+- All three tools are discoverable and return the documented response shapes.
+- Unique place names are resolved without requiring the user to enter
+  coordinates; ambiguous or missing locations trigger clarification.
+- Open-Meteo and location-resolution failures are reported without stack traces
+  or fabricated data.
+- Recommendations cite their forecast values and the 40% umbrella threshold;
+  jacket advice requires a low below 15°C and a high at or below 23°C.
+- The deployed Agent Bricks agent calls the deployed MCP App for all three
+  demonstration questions.
+- The separately deployed dashboard shows the latest 50 weather interactions
+  after a user-triggered refresh. The daily cleanup retains all records from
+  the previous 30 days and the 50 newest, and removes records older than
+  30 days outside the newest 50.
+- The README contains setup instructions, provider attribution, and links or
+  references to the demonstration evidence.
