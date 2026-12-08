@@ -5,11 +5,14 @@ framework = "langgraph"
 server = "agentbricks"
 deployment_name = "weather-mcp"
 
-[memory_store]
-name = "weather-mcp-avzbse-memory"
+# Managed memory/session stores are Lakebase-backed and cannot be provisioned on this workspace
+# tier ("Scale-to-zero must be enabled for this workspace tier"). Unbound 2026-12-08; the agent runs
+# with an in-process checkpointer. Re-enable both sections if the tier is upgraded.
+# [memory_store]
+# name = "weather-mcp-avzbse-memory"
 
-[session_store]
-name = "weather-mcp-avzbse-sessions"
+# [session_store]
+# name = "weather-mcp-avzbse-sessions"
 
 [tracing]
 experiment_name = "/Shared/agentbricks_traces/weather-mcp-avzbse"
