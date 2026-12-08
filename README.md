@@ -100,6 +100,15 @@ Databricks Apps and Agent Bricks CLI instructions available in your workspace;
 CLI flags can vary by installed version. An App-hosted MCP server is connected
 directly through its `/mcp` URL and does not need Unity Gateway registration.
 
+### Agent browser UI
+
+The deployed Agent Bricks chat UI is served at the app root:
+[`https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com/`](https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com/).
+Open it as an authorized workspace user. The browser UI supplies its session ID
+when loading runtime configuration; a direct request to `/api/ui/config` must
+include `?session_id=<UUID>`. A deployed current-weather interaction through
+the agent is recorded in [`docs/demonstrations.md`](docs/demonstrations.md).
+
 ## Validation and status
 
 See the

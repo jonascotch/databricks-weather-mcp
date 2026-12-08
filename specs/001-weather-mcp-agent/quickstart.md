@@ -157,6 +157,21 @@ documents that an App-hosted MCP server cannot itself be registered as a Unity
 Gateway MCP Service; do not treat that unsupported registration step as a
 deployment blocker.
 
+### Agent browser UI verification
+
+Open the deployed Agent Bricks chat UI at
+[`https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com/`](https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com/)
+while signed in as an authorized workspace user. The browser UI creates and
+passes a session ID when it requests `/api/ui/config`; a direct request without
+`session_id` returns `session_id is required`. For a direct check, add
+`?session_id=<UUID>`.
+
+**User-reported verification (2026-12-08):** The deployed UI session returned
+runtime configuration with `deployed: true`, and a current-weather interaction
+called `get_current_weather`. The actual tool result and final answer are in
+[`docs/demonstrations.md`](../../docs/demonstrations.md). Do not include
+session IDs or viewer identity in committed verification notes.
+
 ## Incremental Databricks Checkpoints
 
 Deploy and smoke-check each core capability on the Databricks platform before

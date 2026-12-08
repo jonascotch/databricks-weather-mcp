@@ -50,8 +50,8 @@ weather-provider failure return clear outcomes without fabricated data.
 - [X] T007 [US1] Implement current-conditions retrieval and normalization in `mcp_server/weather_broker.py`, including Celsius/Fahrenheit, conditions, humidity (0-100), and wind speed in km/h.
 - [X] T008 [US1] Expose `get_current_weather(location: str)` with documented arguments, returns, and error behavior in `mcp_server/weather_mcp_server.py`.
 - [X] T009 [US1] Route current-weather questions to the MCP tool and present its resolved location and provider facts without guessing in `agent/agent/agent.py`.
-- [ ] T010 [US1] Deploy the current MCP App using `mcp_server/app.yaml`, configure its `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant the Agent Bricks service principal `CAN USE` through Databricks App permissions, deploy the agent, and verify a current-weather request through Databricks.
-  - Reported progress (2026-12-08): MCP App deployed at the URL recorded in `quickstart.md`; current weather for Berlin was tested in Databricks AI Playground and reported correct. Agent Runtime deployment, service-principal permission, and a request through that deployed agent remain unconfirmed.
+- [X] T010 [US1] Deploy the current MCP App using `mcp_server/app.yaml`, configure its `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant the Agent Bricks service principal `CAN USE` through Databricks App permissions, deploy the agent, and verify a current-weather request through Databricks.
+  - User-reported deployed-agent verification (2026-12-08): The current-weather demonstration in `docs/demonstrations.md` succeeded through the deployed agent. `agent/app.yaml` contains the MCP `/mcp` URL, and the successful call confirms effective MCP access.
 
 **Checkpoint**: Run the US1 Independent Test, report results, and pause for
 review before starting US2.
@@ -70,6 +70,7 @@ day count is rejected with a clear explanation.
 - [X] T013 [US2] Route multi-day forecast questions to `get_forecast` and present every requested date with its location and normalized values in `agent/agent/agent.py`.
 - [ ] T014 [US2] Redeploy the updated MCP App and Agent Bricks agent using `mcp_server/app.yaml`; keep the App's `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant `CAN USE` separately through Databricks App permissions, and verify a multi-day forecast and invalid day count through Databricks.
   - Reported progress (2026-12-08): A forecast for Porto and a seven-day Berlin forecast were tested in Databricks AI Playground; the user reports that location clarification and forecast answers were correct. A 10-day request was rejected with the supported range of 1 through 7 days. Agent Runtime deployment and service-principal permission remain unconfirmed.
+  - User-reported deployed-agent verification (2026-12-08): A three-day forecast succeeded in `docs/demonstrations.md`. The invalid day-count case has not yet been recorded against the deployed agent.
 
 **Checkpoint**: Run the US2 Independent Test, report results, and pause for
 review before starting US3.
@@ -89,6 +90,7 @@ or below 23°C; verify unsupported dates do not produce a guess.
 - [X] T017 [US3] Route umbrella/jacket questions to the recommendation tool and distinguish forecast facts from judgments in `agent/agent/agent.py`.
 - [ ] T018 [US3] Redeploy the updated MCP App and Agent Bricks agent using `mcp_server/app.yaml`; keep the App's `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant `CAN USE` separately through Databricks App permissions, and verify umbrella recommendations, the jacket case (low <15°C and high <=23°C), and the no-jacket case (high >23°C despite a low below 15°C) with evidence through Databricks.
   - Local verification (2026-12-08): All three MCP tools were discovered by FastMCP and the Agent Bricks MCP 1.x client; a live Open-Meteo recommendation succeeded over Streamable HTTP. Malformed and out-of-range dates returned `invalid_input` and `date_out_of_range`. Broker tests cover umbrella and jacket thresholds. Databricks redeployment, Agent Runtime access, and the specified recommendation cases through the deployed agent remain pending.
+  - User-reported deployed-agent verification (2026-12-08): The Berlin recommendation demo succeeded with umbrella and jacket both recommended. The no-jacket case with a high above 23°C remains untested through the deployed agent.
 
 **Checkpoint**: Run the US3 Independent Test, report results, and pause for
 review before starting US4.
@@ -104,10 +106,10 @@ final answer.
 
 - [X] T019 [P] [US4] Write `docs/agent-system-prompt.md` with tool-selection order, missing/ambiguous-location clarification, and FR-018 precedence: use a place named in the current question over conversation history, and reuse a prior place only when the user explicitly refers to it; include umbrella/jacket thresholds and instructions to report retrieval failures rather than invent weather.
 - [X] T020 [P] [US4] Document setup, architecture, Open-Meteo attribution, Databricks authentication, and deployment steps in `README.md` and `specs/001-weather-mcp-agent/quickstart.md`.
-- [ ] T021 [US4] Verify the final integrated MCP App and Agent Bricks deployment using `mcp_server/app.yaml` and `agent/agent/mcps.py`; confirm the direct MCP App `/mcp` URL is configured and the deployed agent service principal has `CAN USE` through Databricks App permissions.
-  - Source configuration check (2026-12-08): `agent/app.yaml` contains the deployed MCP `/mcp` URL. The deployed Agent Bricks agent and its service-principal `CAN USE` permission have not been verified.
-- [ ] T022 [US4] Run three distinct natural-language questions against the deployed agent and record each question, actual tool call, and final answer in `docs/demonstrations.md`.
-  - User-reported direct MCP Playground evidence (2026-12-08): A Berlin recommendation request called `get_travel_recommendation` successfully after the MCP source was synced. This is not a run against the deployed Agent Bricks agent; the three required demonstrations remain outstanding.
+- [X] T021 [US4] Verify the final integrated MCP App and Agent Bricks deployment using `mcp_server/app.yaml` and `agent/agent/mcps.py`; confirm the direct MCP App `/mcp` URL is configured and the deployed agent service principal has `CAN USE` through Databricks App permissions.
+  - User-reported deployed-agent verification (2026-12-08): `agent/app.yaml` points to the MCP App `/mcp` URL, and all three successful calls in `docs/demonstrations.md` confirm effective MCP access from the deployed agent.
+- [X] T022 [US4] Run three distinct natural-language questions against the deployed agent and record each question, actual tool call, and final answer in `docs/demonstrations.md`.
+  - User-reported deployed-agent demonstrations (2026-12-08): Recorded current weather, a three-day forecast, and an umbrella/jacket recommendation with actual tool arguments, results, and final answers.
 
 **Checkpoint**: Verify the deployed-agent Independent Test, report the three
 demonstrations, and pause for review before starting US5.
@@ -198,3 +200,8 @@ Task: T028 Implement the daily Lakebase retention cleanup in dashboard/cleanup.p
 3. Complete US4 to demonstrate all required tools through the deployed agent. This is the core submission MVP.
 4. Complete US5 as a required dashboard deliverable, using one interaction table; retain all records from the previous 30 days plus the 50 newest, and purge older excess records daily. Forecast and recommendation details remain transient and are represented in the interaction's final answer and capability list.
 5. Complete cross-cutting validation and record reproducible commands and outcomes in the README and quickstart.
+
+## Phase 9: Convergence
+
+- [X] T034 [US4] Redeploy the Agent Bricks agent containing the UI overlay; verify authorized browser access to `/`, its static assets, and an MCP-backed weather turn, then document the browser entry point and deployment verification in `README.md` and `specs/001-weather-mcp-agent/quickstart.md` per US4/AC2 (partial).
+  - Reported progress (2026-12-08): The deployed UI session returned runtime configuration with `deployed: true`; a current-weather call to `get_current_weather` and its final answer are recorded in `docs/demonstrations.md`.
