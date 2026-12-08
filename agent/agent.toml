@@ -1,0 +1,15 @@
+schema_version = 1
+
+[agent]
+framework = "langgraph"
+server = "agentbricks"
+deployment_name = "weather-mcp"
+
+[memory_store]
+name = "weather-mcp-avzbse-memory"
+
+[session_store]
+name = "weather-mcp-avzbse-sessions"
+
+[tracing]
+experiment_name = "/Shared/agentbricks_traces/weather-mcp-avzbse"

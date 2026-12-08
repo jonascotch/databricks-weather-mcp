@@ -116,6 +116,14 @@
   Databricks Apps; Agent Runtime support is established by its documented app
   identity and resource model above, and must still be verified in the target
   workspace.
+- **Lesson implementation reference**: Use
+  `databricks-lakebase-app-day-3` as course-aligned implementation prior art for
+  future work in this feature. Its separate `mcp_server/` app uses FastMCP
+  `@mcp.tool` decorators, a broker module for provider integration, a
+  requirements resource in `app.yaml`, and `mcp.run(transport="http",
+  host="0.0.0.0", port=...)` for Streamable HTTP. Reuse those structural
+  patterns where applicable; do not copy its Alpaca-specific behavior,
+  credentials, or unrelated Lakebase logic.
 - **Fallback if direct Postgres access is unavailable**: Before writing the
   persistence implementation, update the plan and contract to use the Lakebase
   Data API over HTTPS with the AgentKit workspace authorization headers and a

@@ -1,0 +1,190 @@
+import unittest
+from unittest.mock import AsyncMock, patch
+
+import weather_broker
+
+
+class WeatherBrokerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_missing_location_is_rejected_without_provider_call(self):
+        with patch.object(weather_broker, "_request_json", new=AsyncMock()) as request:
+            result = await weather_broker.resolve_location("  ")
+
+        self.assertEqual(result["error"]["code"], "invalid_input")
+        request.assert_not_awaited()
+
+    async def test_duplicate_place_matches_return_candidates(self):
+        candidates = [
+            {
+                "name": "Portland",
+                "admin1": "Oregon",
+                "country": "United States",
+                "latitude": 45.5,
+                "longitude": -122.6,
+            },
+            {
+                "name": "Portland",
+                "admin1": "Maine",
+                "country": "United States",
+                "latitude": 43.6,
+                "longitude": -70.2,
+            },
+        ]
+        with patch.object(
+            weather_broker,
+            "_request_json",
+            new=AsyncMock(return_value={"ok": True, "data": {"results": candidates}}),
+        ):
+            result = await weather_broker.resolve_location("Portland")
+
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"]["code"], "ambiguous_location")
+        self.assertEqual(len(result["error"]["candidates"]), 2)
+
+    async def test_exact_place_name_is_preferred_over_similarly_named_places(self):
+        candidates = [
+            {
+                "name": "Wellington",
+                "admin1": "Wellington Region",
+                "country": "New Zealand",
+                "latitude": -41.28664,
+                "longitude": 174.77557,
+            },
+            {
+                "name": "Wellington Rock",
+                "admin1": "Auckland",
+                "country": "New Zealand",
+                "latitude": -36.57819,
+                "longitude": 174.82019,
+            },
+            {
+                "name": "Wellington Central",
+                "admin1": "Wellington Region",
+                "country": "New Zealand",
+                "latitude": -41.28755,
+                "longitude": 174.77522,
+            },
+        ]
+        with patch.object(
+            weather_broker,
+            "_request_json",
+            new=AsyncMock(return_value={"ok": True, "data": {"results": candidates}}),
+        ):
+            result = await weather_broker.resolve_location("Wellington, New Zealand")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["location"]["name"], "Wellington")
+
+    async def test_current_weather_converts_temperature_and_keeps_place(self):
+        location = {
+            "name": "Chicago",
+            "admin1": "Illinois",
+            "country": "United States",
+            "latitude": 41.88,
+            "longitude": -87.63,
+            "timezone": "America/Chicago",
+        }
+        with (
+            patch.object(
+                weather_broker,
+                "resolve_location",
+                new=AsyncMock(return_value={"ok": True, "location": location}),
+            ),
+            patch.object(
+                weather_broker,
+                "_request_json",
+                new=AsyncMock(
+                    return_value={
+                        "ok": True,
+                        "data": {
+                            "current": {
+                                "time": "2026-12-08T09:00",
+                                "temperature_2m": 8.0,
+                                "relative_humidity_2m": 75,
+                                "weather_code": 61,
+                                "wind_speed_10m": 13.0,
+                            }
+                        },
+                    }
+                ),
+            ),
+        ):
+            result = await weather_broker.get_current_weather("Chicago")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["location"]["name"], "Chicago")
+        self.assertEqual(result["temperature_f"], 46.4)
+        self.assertEqual(result["conditions"], "Slight rain")
+
+    async def test_forecast_returns_each_requested_day_and_unit_conversion(self):
+        location = {
+            "name": "Chicago",
+            "latitude": 41.88,
+            "longitude": -87.63,
+            "timezone": "America/Chicago",
+        }
+        daily = {
+            "time": ["2026-12-08", "2026-12-09"],
+            "temperature_2m_max": [10, 12],
+            "temperature_2m_min": [2, 4],
+            "precipitation_probability_max": [40, 55],
+            "weather_code": [2, 61],
+        }
+        with (
+            patch.object(
+                weather_broker,
+                "resolve_location",
+                new=AsyncMock(return_value={"ok": True, "location": location}),
+            ),
+            patch.object(
+                weather_broker,
+                "_request_json",
+                new=AsyncMock(return_value={"ok": True, "data": {"daily": daily}}),
+            ),
+        ):
+            result = await weather_broker.get_forecast("Chicago", 2)
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(len(result["forecast"]), 2)
+        self.assertEqual(result["forecast"][0]["high_f"], 50.0)
+        self.assertEqual(result["forecast"][1]["precipitation_probability_percent"], 55)
+
+    async def test_forecast_rejects_out_of_range_days_without_lookup(self):
+        with patch.object(weather_broker, "resolve_location", new=AsyncMock()) as resolve:
+            result = await weather_broker.get_forecast("Chicago", 8)
+
+        self.assertEqual(result["error"]["code"], "invalid_input")
+        resolve.assert_not_awaited()
+
+    async def test_forecast_rejects_short_provider_response(self):
+        location = {
+            "name": "Chicago",
+            "latitude": 41.88,
+            "longitude": -87.63,
+            "timezone": "America/Chicago",
+        }
+        short_daily = {
+            "time": ["2026-12-08"],
+            "temperature_2m_max": [10],
+            "temperature_2m_min": [2],
+            "precipitation_probability_max": [40],
+            "weather_code": [2],
+        }
+        with (
+            patch.object(
+                weather_broker,
+                "resolve_location",
+                new=AsyncMock(return_value={"ok": True, "location": location}),
+            ),
+            patch.object(
+                weather_broker,
+                "_request_json",
+                new=AsyncMock(return_value={"ok": True, "data": {"daily": short_daily}}),
+            ),
+        ):
+            result = await weather_broker.get_forecast("Chicago", 2)
+
+        self.assertEqual(result["error"]["code"], "invalid_provider_response")
+
+
+if __name__ == "__main__":
+    unittest.main()

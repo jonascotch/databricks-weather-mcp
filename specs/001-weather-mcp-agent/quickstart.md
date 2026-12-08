@@ -58,8 +58,11 @@ guarantee. Include Open-Meteo attribution in the submission README.
    agentbricks init --framework langgraph agent
    ```
 
-2. Configure `agent/mcps.py` with a Databricks MCP server using the deployed
-   App URL ending in `/mcp`.
+2. Configure `agent/agent/mcps.py` with the deployed App URL ending in `/mcp`
+   through the `WEATHER_MCP_URL` runtime setting. For local development, set it
+   in `agent/.env`; for the deployed Agent Runtime App, configure the same
+   setting in its environment. Do not register this App-hosted MCP server
+   through Unity Gateway.
 3. Add the system prompt from `docs/agent-system-prompt.md`, then run the agent
    locally from the generated project:
 

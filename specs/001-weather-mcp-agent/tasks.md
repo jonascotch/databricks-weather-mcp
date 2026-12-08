@@ -20,8 +20,8 @@ starting the next story.
 **Purpose**: Create the three separately deployable project areas and their
 initial runtime manifests.
 
-- [ ] T001 [P] Create `mcp_server/requirements.txt` and `mcp_server/app.yaml` for the FastMCP Streamable HTTP Databricks App.
-- [ ] T002 [P] Scaffold the Agent Bricks CLI LangGraph project under `agent/`, including `agent/pyproject.toml`, `agent/agent.toml`, and the generated `agent/agent/` package.
+- [X] T001 [P] Create `mcp_server/requirements.txt` and `mcp_server/app.yaml` for the FastMCP Streamable HTTP Databricks App.
+- [X] T002 [P] Scaffold the Agent Bricks CLI LangGraph project under `agent/`, including `agent/pyproject.toml`, `agent/agent.toml`, and the generated `agent/agent/` package.
 - [ ] T003 [P] Create the dashboard App manifests in `dashboard/requirements.txt` and `dashboard/app.yaml`.
 
 ## Phase 2: Foundational
@@ -29,9 +29,9 @@ initial runtime manifests.
 **Purpose**: Establish location resolution, consistent tool results, and the
 agent-to-MCP connection required by all three weather capabilities.
 
-- [ ] T004 [P] Implement Open-Meteo geocoding, candidate selection, resolved-location values, and normalized location/provider errors in `mcp_server/weather_broker.py`.
-- [ ] T005 Create the shared FastMCP server entry point and Streamable HTTP configuration in `mcp_server/weather_mcp_server.py` after T004.
-- [ ] T006 [P] Configure `agent/agent/mcps.py` to read the MCP App URL from a runtime setting and use the documented Databricks OAuth integration; populate the deployed URL after US1 deploys the MCP App.
+- [X] T004 [P] Implement Open-Meteo geocoding, candidate selection, resolved-location values, and normalized location/provider errors in `mcp_server/weather_broker.py`.
+- [X] T005 Create the shared FastMCP server entry point and Streamable HTTP configuration in `mcp_server/weather_mcp_server.py` after T004.
+- [X] T006 [P] Configure `agent/agent/mcps.py` to read the MCP App URL from a runtime setting and use the documented Databricks OAuth integration; populate the deployed URL after US1 deploys the MCP App.
 
 **Checkpoint**: The MCP server starts, the agent connection is configured with
 a runtime URL setting, and location resolution and error results have a shared
@@ -46,9 +46,9 @@ temperature, conditions, humidity, wind, and the resolved place.
 verify all required values; then verify a missing/ambiguous location and a
 weather-provider failure return clear outcomes without fabricated data.
 
-- [ ] T007 [US1] Implement current-conditions retrieval and normalization in `mcp_server/weather_broker.py`, including Celsius/Fahrenheit, conditions, humidity (0-100), and wind speed in km/h.
-- [ ] T008 [US1] Expose `get_current_weather(location: str)` with documented arguments, returns, and error behavior in `mcp_server/weather_mcp_server.py`.
-- [ ] T009 [US1] Route current-weather questions to the MCP tool and present its resolved location and provider facts without guessing in `agent/agent/agent.py`.
+- [X] T007 [US1] Implement current-conditions retrieval and normalization in `mcp_server/weather_broker.py`, including Celsius/Fahrenheit, conditions, humidity (0-100), and wind speed in km/h.
+- [X] T008 [US1] Expose `get_current_weather(location: str)` with documented arguments, returns, and error behavior in `mcp_server/weather_mcp_server.py`.
+- [X] T009 [US1] Route current-weather questions to the MCP tool and present its resolved location and provider facts without guessing in `agent/agent/agent.py`.
 - [ ] T010 [US1] Deploy the current MCP App using `mcp_server/app.yaml`, configure its `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant the Agent Bricks service principal `CAN USE` through Databricks App permissions, deploy the agent, and verify a current-weather request through Databricks.
 
 **Checkpoint**: Run the US1 Independent Test, report results, and pause for
@@ -63,9 +63,9 @@ review before starting US2.
 resolved place and verify one complete entry per day; verify an out-of-range
 day count is rejected with a clear explanation.
 
-- [ ] T011 [US2] Implement daily forecast retrieval and normalization in `mcp_server/weather_broker.py`, including local dates, high/low in Celsius and Fahrenheit, precipitation probability (0-100), and conditions.
-- [ ] T012 [US2] Expose `get_forecast(location: str, days: int)` and reject day counts outside the inclusive 1-7 range in `mcp_server/weather_mcp_server.py`.
-- [ ] T013 [US2] Route multi-day forecast questions to `get_forecast` and present every requested date with its location and normalized values in `agent/agent/agent.py`.
+- [X] T011 [US2] Implement daily forecast retrieval and normalization in `mcp_server/weather_broker.py`, including local dates, high/low in Celsius and Fahrenheit, precipitation probability (0-100), and conditions.
+- [X] T012 [US2] Expose `get_forecast(location: str, days: int)` and reject day counts outside the inclusive 1-7 range in `mcp_server/weather_mcp_server.py`.
+- [X] T013 [US2] Route multi-day forecast questions to `get_forecast` and present every requested date with its location and normalized values in `agent/agent/agent.py`.
 - [ ] T014 [US2] Redeploy the updated MCP App and Agent Bricks agent using `mcp_server/app.yaml`; keep the App's `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant `CAN USE` separately through Databricks App permissions, and verify a multi-day forecast and invalid day count through Databricks.
 
 **Checkpoint**: Run the US2 Independent Test, report results, and pause for
