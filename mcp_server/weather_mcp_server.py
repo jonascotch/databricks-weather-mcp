@@ -40,6 +40,21 @@ async def get_forecast(location: str, days: int) -> dict:
     return await weather_broker.get_forecast(location, days)
 
 
+@mcp.tool
+async def get_travel_recommendation(location: str, date: str) -> dict:
+    """Derive umbrella and jacket advice for a supported local forecast date.
+
+    Args:
+        location: A city or other human-readable place name.
+        date: Local forecast date in YYYY-MM-DD format.
+
+    Returns:
+        A JSON-compatible result with forecast evidence and recommendations,
+        or a documented user-safe location, date, or provider error.
+    """
+    return await weather_broker.get_travel_recommendation(location, date)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("DATABRICKS_APP_PORT", os.environ.get("PORT", "8000")))
     mcp.run(transport="http", host="0.0.0.0", port=port)

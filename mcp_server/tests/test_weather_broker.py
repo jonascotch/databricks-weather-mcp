@@ -185,6 +185,186 @@ class WeatherBrokerTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["error"]["code"], "invalid_provider_response")
 
+    async def test_recommendation_applies_strict_umbrella_and_jacket_rules(self):
+        forecast_result = {
+            "ok": True,
+            "location": {"name": "Chicago", "country": "United States"},
+            "forecast": [
+                {
+                    "date": "2026-12-09",
+                    "high_c": 23.0,
+                    "high_f": 73.4,
+                    "low_c": 14.9,
+                    "low_f": 58.8,
+                    "precipitation_probability_percent": 40.1,
+                    "conditions": "Rain",
+                }
+            ],
+        }
+        with patch.object(
+            weather_broker,
+            "get_forecast",
+            new=AsyncMock(return_value=forecast_result),
+        ) as get_forecast:
+            result = await weather_broker.get_travel_recommendation(
+                "Chicago", "2026-12-09"
+            )
+
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["umbrella_recommended"])
+        self.assertTrue(result["jacket_recommended"])
+        self.assertEqual(result["evidence"]["umbrella_threshold_percent"], 40)
+        self.assertEqual(result["evidence"]["high_temperature_c"], 23.0)
+        self.assertEqual(result["evidence"]["low_temperature_c"], 14.9)
+        self.assertEqual(result["evidence"]["jacket_threshold_f"], 59.0)
+        self.assertEqual(result["evidence"]["jacket_max_high_f"], 73.4)
+        get_forecast.assert_awaited_once_with("Chicago", 7)
+
+    async def test_recommendation_does_not_cross_inclusive_thresholds(self):
+        forecast_result = {
+            "ok": True,
+            "location": {"name": "Chicago"},
+            "forecast": [
+                {
+                    "date": "2026-12-09",
+                    "high_c": 23.0,
+                    "high_f": 73.4,
+                    "low_c": 14.9,
+                    "low_f": 58.8,
+                    "precipitation_probability_percent": 40.0,
+                    "conditions": "Cloudy",
+                }
+            ],
+        }
+        with patch.object(
+            weather_broker,
+            "get_forecast",
+            new=AsyncMock(return_value=forecast_result),
+        ):
+            result = await weather_broker.get_travel_recommendation(
+                "Chicago", "2026-12-09"
+            )
+
+        self.assertFalse(result["umbrella_recommended"])
+        self.assertTrue(result["jacket_recommended"])
+
+    async def test_recommendation_rejects_jacket_when_high_exceeds_limit(self):
+        forecast_result = {
+            "ok": True,
+            "location": {"name": "Chicago"},
+            "forecast": [
+                {
+                    "date": "2026-12-09",
+                    "high_c": 23.1,
+                    "high_f": 73.6,
+                    "low_c": 14.9,
+                    "low_f": 58.8,
+                    "precipitation_probability_percent": 20,
+                    "conditions": "Clear sky",
+                }
+            ],
+        }
+        with patch.object(
+            weather_broker,
+            "get_forecast",
+            new=AsyncMock(return_value=forecast_result),
+        ):
+            result = await weather_broker.get_travel_recommendation(
+                "Chicago", "2026-12-09"
+            )
+
+        self.assertFalse(result["umbrella_recommended"])
+        self.assertFalse(result["jacket_recommended"])
+        self.assertEqual(result["evidence"]["high_temperature_c"], 23.1)
+
+    async def test_recommendation_rejects_low_at_jacket_threshold(self):
+        forecast_result = {
+            "ok": True,
+            "location": {"name": "Chicago"},
+            "forecast": [
+                {
+                    "date": "2026-12-09",
+                    "high_c": 20.0,
+                    "high_f": 68.0,
+                    "low_c": 15.0,
+                    "low_f": 59.0,
+                    "precipitation_probability_percent": 41,
+                    "conditions": "Cloudy",
+                }
+            ],
+        }
+        with patch.object(
+            weather_broker,
+            "get_forecast",
+            new=AsyncMock(return_value=forecast_result),
+        ):
+            result = await weather_broker.get_travel_recommendation(
+                "Chicago", "2026-12-09"
+            )
+
+        self.assertTrue(result["umbrella_recommended"])
+        self.assertFalse(result["jacket_recommended"])
+
+    async def test_recommendation_rejects_invalid_date_before_forecast_lookup(self):
+        with patch.object(weather_broker, "get_forecast", new=AsyncMock()) as forecast:
+            for value in ("2026-02-30", "2026-2-3"):
+                with self.subTest(date=value):
+                    result = await weather_broker.get_travel_recommendation(
+                        "Chicago", value
+                    )
+                    self.assertEqual(result["error"]["code"], "invalid_input")
+        forecast.assert_not_awaited()
+
+    async def test_recommendation_rejects_date_outside_available_forecast(self):
+        forecast_result = {
+            "ok": True,
+            "location": {"name": "Chicago"},
+            "forecast": [
+                {
+                    "date": f"2026-12-{day:02d}",
+                    "high_c": 10.0,
+                    "high_f": 50.0,
+                    "low_c": 2.0,
+                    "low_f": 35.6,
+                    "precipitation_probability_percent": 50,
+                    "conditions": "Rain",
+                }
+                for day in range(8, 15)
+            ],
+        }
+        with patch.object(
+            weather_broker,
+            "get_forecast",
+            new=AsyncMock(return_value=forecast_result),
+        ):
+            result = await weather_broker.get_travel_recommendation(
+                "Chicago", "2026-12-15"
+            )
+
+        self.assertEqual(result["error"]["code"], "date_out_of_range")
+        self.assertIn("2026-12-08 through 2026-12-14", result["error"]["message"])
+
+    async def test_recommendation_propagates_forecast_failures(self):
+        ambiguous = {
+            "ok": False,
+            "error": {
+                "code": "ambiguous_location",
+                "message": "Specify a region or country.",
+                "retryable": False,
+                "candidates": [],
+            },
+        }
+        with patch.object(
+            weather_broker,
+            "get_forecast",
+            new=AsyncMock(return_value=ambiguous),
+        ):
+            result = await weather_broker.get_travel_recommendation(
+                "Portland", "2026-12-09"
+            )
+
+        self.assertEqual(result, ambiguous)
+
 
 if __name__ == "__main__":
     unittest.main()

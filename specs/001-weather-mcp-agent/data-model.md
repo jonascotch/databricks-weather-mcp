@@ -79,7 +79,7 @@ One record for a resolved location and in-range forecast date.
 | `date` | ISO date string | Requested local forecast date. |
 | `umbrella_recommended` | boolean | True when precipitation probability is greater than 40%. |
 | `jacket_recommended` | boolean | True only when the day's low is below 15°C / 59°F and its high is at or below 23°C. |
-| `evidence` | object | Contains the forecast values and thresholds used for each judgment, including the low-temperature threshold and maximum-high limit for jacket advice. |
+| `evidence` | object | Contains precipitation probability, high/low temperatures in Celsius and Fahrenheit, and all thresholds used for each judgment. |
 | `limitations` | list of strings | Notes missing or limited forecast evidence; empty when none. |
 
 Recommendations are judgments, not observed weather. Missing forecast data

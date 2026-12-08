@@ -50,6 +50,7 @@ weather-provider failure return clear outcomes without fabricated data.
 - [X] T008 [US1] Expose `get_current_weather(location: str)` with documented arguments, returns, and error behavior in `mcp_server/weather_mcp_server.py`.
 - [X] T009 [US1] Route current-weather questions to the MCP tool and present its resolved location and provider facts without guessing in `agent/agent/agent.py`.
 - [ ] T010 [US1] Deploy the current MCP App using `mcp_server/app.yaml`, configure its `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant the Agent Bricks service principal `CAN USE` through Databricks App permissions, deploy the agent, and verify a current-weather request through Databricks.
+  - Reported progress (2026-12-08): MCP App deployed at the URL recorded in `quickstart.md`; current weather for Berlin was tested in Databricks AI Playground and reported correct. Agent Runtime deployment, service-principal permission, and a request through that deployed agent remain unconfirmed.
 
 **Checkpoint**: Run the US1 Independent Test, report results, and pause for
 review before starting US2.
@@ -67,6 +68,7 @@ day count is rejected with a clear explanation.
 - [X] T012 [US2] Expose `get_forecast(location: str, days: int)` and reject day counts outside the inclusive 1-7 range in `mcp_server/weather_mcp_server.py`.
 - [X] T013 [US2] Route multi-day forecast questions to `get_forecast` and present every requested date with its location and normalized values in `agent/agent/agent.py`.
 - [ ] T014 [US2] Redeploy the updated MCP App and Agent Bricks agent using `mcp_server/app.yaml`; keep the App's `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant `CAN USE` separately through Databricks App permissions, and verify a multi-day forecast and invalid day count through Databricks.
+  - Reported progress (2026-12-08): A forecast for Porto and a seven-day Berlin forecast were tested in Databricks AI Playground; the user reports that location clarification and forecast answers were correct. A 10-day request was rejected with the supported range of 1 through 7 days. Agent Runtime deployment and service-principal permission remain unconfirmed.
 
 **Checkpoint**: Run the US2 Independent Test, report results, and pause for
 review before starting US3.
@@ -81,10 +83,11 @@ values and applies umbrella probability strictly above 40% and recommends a
 jacket only when the daily low is below 15°C / 59°F and the daily high is at
 or below 23°C; verify unsupported dates do not produce a guess.
 
-- [ ] T015 [US3] Implement recommendation derivation in `mcp_server/weather_broker.py`: umbrella is recommended when precipitation probability is greater than 40%, and a jacket only when the day's low is below 15°C / 59°F and its high is at or below 23°C; return both temperatures, thresholds, evidence, and limitations.
-- [ ] T016 [US3] Expose `get_travel_recommendation(location: str, date: str)` with the documented date validation and recommendation response in `mcp_server/weather_mcp_server.py`.
-- [ ] T017 [US3] Route umbrella/jacket questions to the recommendation tool and distinguish forecast facts from judgments in `agent/agent/agent.py`.
+- [X] T015 [US3] Implement recommendation derivation in `mcp_server/weather_broker.py`: umbrella is recommended when precipitation probability is greater than 40%, and a jacket only when the day's low is below 15°C / 59°F and its high is at or below 23°C; return both temperatures, thresholds, evidence, and limitations.
+- [X] T016 [US3] Expose `get_travel_recommendation(location: str, date: str)` with the documented date validation and recommendation response in `mcp_server/weather_mcp_server.py`.
+- [X] T017 [US3] Route umbrella/jacket questions to the recommendation tool and distinguish forecast facts from judgments in `agent/agent/agent.py`.
 - [ ] T018 [US3] Redeploy the updated MCP App and Agent Bricks agent using `mcp_server/app.yaml`; keep the App's `/mcp` URL in the runtime setting read by `agent/agent/mcps.py`, grant `CAN USE` separately through Databricks App permissions, and verify umbrella recommendations, the jacket case (low <15°C and high <=23°C), and the no-jacket case (high >23°C despite a low below 15°C) with evidence through Databricks.
+  - Local verification (2026-12-08): All three MCP tools were discovered by FastMCP and the Agent Bricks MCP 1.x client; a live Open-Meteo recommendation succeeded over Streamable HTTP. Malformed and out-of-range dates returned `invalid_input` and `date_out_of_range`. Broker tests cover umbrella and jacket thresholds. Databricks redeployment, Agent Runtime access, and the specified recommendation cases through the deployed agent remain pending.
 
 **Checkpoint**: Run the US3 Independent Test, report results, and pause for
 review before starting US4.
@@ -135,6 +138,7 @@ suppress a weather answer.
 **Purpose**: Verify the required behaviors and keep the final setup repeatable.
 
 - [ ] T032 Run Python syntax validation, MCP tool discovery, and the `specs/001-weather-mcp-agent/quickstart.md` smoke scenarios for success and relevant failure cases for all three weather tools. Verify place precedence across current weather, forecast, and recommendation: a place in the current question overrides conversation history, while an explicit reference may reuse the established place. Time one current-weather request from submission through answer or clear failure, record the elapsed time in seconds, and verify it is under 30 seconds.
+  - Reported progress (2026-12-08): Current weather for Porto was reported to take 13 seconds, with a location clarification. This result is recorded in `quickstart.md`; recommendation and cross-tool place-precedence scenarios remain untested.
 - [ ] T033 After T026, T029, and T030 are complete, redeploy the Agent Bricks agent with interaction logging integrated; deploy the dashboard App using `dashboard/app.yaml`, attach its Lakebase resource, and restrict access to authorized Databricks workspace users. Verify both deployments, Lakebase retention/read permissions, dashboard refresh behavior, and that persisted records contain no credentials, tokens, unrelated conversation history, or unrelated personal details. Record any limitation in `README.md`.
 
 **US5 Checkpoint**: After T033, run the US5 Independent Test, report

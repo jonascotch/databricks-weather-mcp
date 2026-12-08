@@ -118,9 +118,13 @@ shortened success response.
     "precipitation_probability_percent": 55,
     "umbrella_threshold_percent": 40,
     "high_temperature_c": 10.0,
+    "high_temperature_f": 50.0,
     "low_temperature_c": 3.0,
+    "low_temperature_f": 37.4,
     "jacket_threshold_c": 15.0,
-    "jacket_max_high_c": 23.0
+    "jacket_threshold_f": 59.0,
+    "jacket_max_high_c": 23.0,
+    "jacket_max_high_f": 73.4
   },
   "limitations": []
 }
@@ -131,8 +135,9 @@ jacket decision is true only when the day's low is below 15°C / 59°F and its
 high is at or below 23°C. Return both temperatures and both jacket thresholds
 so the agent can explain its judgment. If the high exceeds 23°C, do not
 recommend a jacket even when the low is below 15°C / 59°F; report the
-temperature range as context. Invalid dates and dates outside the forecast
-range return an explicit error.
+temperature range as context. Malformed or impossible calendar dates return
+`invalid_input`; a valid date outside the available forecast range returns
+`date_out_of_range` with the available local-date range.
 
 ## Agent Behavior Contract
 

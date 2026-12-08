@@ -41,6 +41,16 @@ guarantee. Include Open-Meteo attribution in the submission README.
 6. Make at least one real Open-Meteo request when the provider is available.
    Record the request and expected output in `docs/demonstrations.md`.
 
+**US3 local verification (2026-12-08):** The broker suite passed 14 tests,
+including strict umbrella and jacket thresholds, malformed dates, dates outside
+the available forecast, and propagation of location errors. MCP discovery
+returned all three tools. The Agent Bricks MCP 1.x client also discovered all
+three tools and called the recommendation over Streamable HTTP. A live
+Open-Meteo recommendation for Wellington, New Zealand succeeded for the first
+available forecast date (2026-12-09); an impossible date returned
+`invalid_input` and a date outside the forecast range returned
+`date_out_of_range`.
+
 ## Databricks MCP App
 
 1. Create a Databricks App for the contents of `mcp_server/`.
@@ -49,6 +59,32 @@ guarantee. Include Open-Meteo attribution in the submission README.
 3. Deploy the app and copy its HTTPS URL.
 4. Connect an MCP client to `<app-url>/mcp` using Databricks OAuth; confirm tool
    discovery and one read-only weather call.
+
+**Current deployment evidence (user-reported, 2026-12-08):** The MCP App is
+available at
+[`https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com`](https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com).
+The current-weather path was tested for Berlin and the forecast path for Porto
+in Databricks AI Playground; the user reports that location clarification and
+the resulting answers were correct. These results do not confirm a deployed
+Agent Runtime agent, its service-principal `CAN USE` permission, or the
+out-of-range forecast-length behavior.
+
+**Follow-up smoke results (user-reported, 2026-12-08):**
+
+- A question without a location prompted for a city or place before producing
+  a forecast.
+- A request for a seven-day Berlin forecast returned seven dated entries with
+  temperatures, conditions, and precipitation probabilities.
+- A separate request for a 10-day forecast was rejected with the supported
+  range of 1 through 7 days.
+- A request for current weather in fictional Narnia on Zorg returned no
+  weather data.
+- The current-weather answer for Porto took 13 seconds; the user reports that
+  Porto had to be disambiguated.
+- The reported 10-day rejection satisfies the range-check scenario in
+  Databricks AI Playground. The deployed Agent Runtime behavior is still
+  unverified; its system prompt instructs it to explain the 1–7 day range and
+  ask for a valid length.
 
 ## Agent Bricks Agent
 

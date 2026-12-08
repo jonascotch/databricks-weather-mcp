@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date as date_type
 import math
 import re
 import unicodedata
@@ -12,6 +13,9 @@ import httpx
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 REQUEST_TIMEOUT = httpx.Timeout(connect=3.0, read=8.0, write=3.0, pool=3.0)
+UMBRELLA_THRESHOLD_PERCENT = 40
+JACKET_LOW_THRESHOLD_C = 15.0
+JACKET_MAX_HIGH_C = 23.0
 
 _WEATHER_CODES = {
     0: "Clear sky",
@@ -366,4 +370,61 @@ async def get_forecast(location: str, days: int) -> dict[str, Any]:
         "ok": True,
         "location": _location_details(place),
         "forecast": forecast,
+    }
+
+
+async def get_travel_recommendation(location: str, date: str) -> dict[str, Any]:
+    """Derive umbrella and jacket advice from one available local-date forecast."""
+    if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return _error(
+            "invalid_input",
+            "Enter a valid forecast date in YYYY-MM-DD format.",
+        )
+    try:
+        date_type.fromisoformat(date)
+    except ValueError:
+        return _error(
+            "invalid_input",
+            "Enter a valid forecast date in YYYY-MM-DD format.",
+        )
+
+    forecast_result = await get_forecast(location, 7)
+    if not forecast_result["ok"]:
+        return forecast_result
+
+    forecast = forecast_result["forecast"]
+    day = next((entry for entry in forecast if entry["date"] == date), None)
+    if day is None:
+        available_dates = [entry["date"] for entry in forecast]
+        return _error(
+            "date_out_of_range",
+            "Choose a date from "
+            f"{available_dates[0]} through {available_dates[-1]} for a recommendation.",
+        )
+
+    precipitation = day["precipitation_probability_percent"]
+    high_c = day["high_c"]
+    low_c = day["low_c"]
+    umbrella_recommended = precipitation > UMBRELLA_THRESHOLD_PERCENT
+    jacket_recommended = low_c < JACKET_LOW_THRESHOLD_C and high_c <= JACKET_MAX_HIGH_C
+
+    return {
+        "ok": True,
+        "location": forecast_result["location"],
+        "date": date,
+        "umbrella_recommended": umbrella_recommended,
+        "jacket_recommended": jacket_recommended,
+        "evidence": {
+            "precipitation_probability_percent": precipitation,
+            "umbrella_threshold_percent": UMBRELLA_THRESHOLD_PERCENT,
+            "high_temperature_c": high_c,
+            "high_temperature_f": day["high_f"],
+            "low_temperature_c": low_c,
+            "low_temperature_f": day["low_f"],
+            "jacket_threshold_c": JACKET_LOW_THRESHOLD_C,
+            "jacket_threshold_f": 59.0,
+            "jacket_max_high_c": JACKET_MAX_HIGH_C,
+            "jacket_max_high_f": 73.4,
+        },
+        "limitations": [],
     }

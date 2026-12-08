@@ -1,5 +1,8 @@
 command: ["uv", "run", "start-server"]
 # databricks apps listen by default on port 8000
+env:
+  - name: WEATHER_MCP_URL
+    value: "https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com/mcp"
 #
 # Agent Bricks injects the deployed Runtime Store endpoint. The LangGraph checkpointer remains
 # in-process unless a managed Session Store is bound. Tracing is bound with `agentbricks tracing bind
