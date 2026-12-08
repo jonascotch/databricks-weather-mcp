@@ -30,13 +30,19 @@ Represents a possible geocoding match.
 | `name` | string | Provider's human-readable place name. |
 | `country` | string | Country label or code used to distinguish matches. |
 | `admin1` | string, optional | First-level administrative region, when available. |
+| `population` | integer, optional | Provider-reported population used only to identify a clearly dominant same-name city. |
+| `feature_code` | string, optional | Provider geographic feature class; a unique `PPLC` match identifies a national capital. |
 | `latitude` | number | Valid geographic latitude, -90 through 90. |
 | `longitude` | number | Valid geographic longitude, -180 through 180. |
 | `timezone` | string, optional | Used to interpret forecast dates when returned. |
 
-Zero candidates produces a not-found error. More than one plausible candidate
-produces an ambiguity result with distinguishing details; the agent asks the user
-to choose. Only one selected candidate can be used for weather retrieval.
+Zero candidates produces a not-found error. If multiple exact-name candidates
+remain, a unique `PPLC` match may be selected; otherwise a candidate may be
+selected when every candidate has population metadata, the largest population is
+at least 100,000, and it is at least ten times the second-largest population.
+The selected region and country are returned with the weather so the user can
+correct an automatic choice. When no candidate meets these criteria, the broker
+returns ambiguity details and the agent asks the user to choose.
 
 ## Resolved Location
 

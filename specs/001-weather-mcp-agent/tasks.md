@@ -30,6 +30,7 @@ initial runtime manifests.
 agent-to-MCP connection required by all three weather capabilities.
 
 - [X] T004 [P] Implement Open-Meteo geocoding, candidate selection, resolved-location values, and normalized location/provider errors in `mcp_server/weather_broker.py`.
+  - User-directed refinement (2026-12-08): Select a clearly dominant same-name city using provider metadata and identify its region/country in the answer; retain clarification when candidates are comparable. The rule and Berlin regression case are documented in the feature artifacts and tests.
 - [X] T005 Create the shared FastMCP server entry point and Streamable HTTP configuration in `mcp_server/weather_mcp_server.py` after T004.
 - [X] T006 [P] Configure `agent/agent/mcps.py` to read the MCP App URL from a runtime setting and use the documented Databricks OAuth integration; populate the deployed URL after US1 deploys the MCP App.
 

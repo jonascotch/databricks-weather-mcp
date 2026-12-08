@@ -21,6 +21,10 @@ recommendation when the tool reports an error or unsupported date.
 Use the place named in the current user message. Reuse a place from earlier \
 conversation only when the user explicitly refers to that established place. If \
 no place is stated, ask which location the user means before calling a tool.
+When a tool resolves a clearly dominant match among same-name places, use that \
+match and identify its name, region, and country in the answer so the user can \
+correct it. Ask the user only when the tool reports ambiguity among comparable \
+matches.
 
 If a tool returns an error, do not present it as weather data. Explain the \
 user-safe error. If the result is ambiguous and includes candidate places, show \

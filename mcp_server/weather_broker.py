@@ -16,6 +16,8 @@ REQUEST_TIMEOUT = httpx.Timeout(connect=3.0, read=8.0, write=3.0, pool=3.0)
 UMBRELLA_THRESHOLD_PERCENT = 40
 JACKET_LOW_THRESHOLD_C = 15.0
 JACKET_MAX_HIGH_C = 23.0
+DOMINANT_CITY_MIN_POPULATION = 100_000
+DOMINANT_CITY_POPULATION_RATIO = 10
 
 _WEATHER_CODES = {
     0: "Clear sky",
@@ -95,6 +97,12 @@ def _location_candidate(raw: Any) -> dict[str, Any] | None:
         value = raw.get(field)
         if isinstance(value, str) and value.strip():
             candidate[field] = value.strip()
+    population = raw.get("population")
+    if isinstance(population, int) and not isinstance(population, bool) and population >= 0:
+        candidate["population"] = population
+    feature_code = raw.get("feature_code")
+    if isinstance(feature_code, str) and feature_code.strip():
+        candidate["feature_code"] = feature_code.strip()
     return candidate
 
 
@@ -104,6 +112,28 @@ def _candidate_matches_query(candidate: dict[str, Any], query_words: set[str]) -
         for field in ("name", "admin1", "country", "country_code")
     )
     return query_words.issubset(_normalized_words(searchable))
+
+
+def _dominant_candidate(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Select an unmistakable capital or population-dominant exact place match."""
+    capitals = [candidate for candidate in candidates if candidate.get("feature_code") == "PPLC"]
+    if len(capitals) == 1:
+        return capitals[0]
+
+    if len(candidates) < 2 or any(
+        not isinstance(candidate.get("population"), int) for candidate in candidates
+    ):
+        return None
+
+    ranked = sorted(candidates, key=lambda candidate: candidate["population"], reverse=True)
+    largest, second_largest = ranked[0], ranked[1]
+    if (
+        largest["population"] >= DOMINANT_CITY_MIN_POPULATION
+        and largest["population"]
+        >= DOMINANT_CITY_POPULATION_RATIO * max(second_largest["population"], 1)
+    ):
+        return largest
+    return None
 
 
 async def _request_json(
@@ -195,7 +225,12 @@ async def resolve_location(location: str) -> dict[str, Any]:
         for candidate in matching
         if _normalized_words(candidate["name"]) == requested_name_words
     ]
-    plausible = exact_name_matches or matching or valid_candidates
+    dominant = _dominant_candidate(exact_name_matches) if exact_name_matches else None
+    plausible = (
+        [dominant]
+        if dominant is not None
+        else exact_name_matches or matching or valid_candidates
+    )
     if len(plausible) > 1:
         return {
             "ok": False,

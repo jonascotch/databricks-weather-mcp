@@ -51,6 +51,15 @@ available forecast date (2026-12-09); an impossible date returned
 `invalid_input` and a date outside the forecast range returned
 `date_out_of_range`.
 
+**Place resolution refinement (2026-12-08):** For exact-name duplicates, the
+resolver selects a unique Open-Meteo primary-capital match or a candidate whose
+population is at least 100,000 and ten times every other candidate's population
+when all candidate populations are known. Otherwise, it asks for clarification.
+The answer includes the selected region and country. The live
+`Berlin, Germany` geocoding response identifies Berlin, State of Berlin as the
+primary capital with population 3,426,354; the second Berlin match in
+Schleswig-Holstein has no population metadata.
+
 ## Databricks MCP App
 
 1. Create a Databricks App for the contents of `mcp_server/`.

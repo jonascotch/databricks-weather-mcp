@@ -74,6 +74,99 @@ class WeatherBrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["location"]["name"], "Wellington")
 
+    async def test_primary_capital_is_selected_over_minor_same_name_place(self):
+        candidates = [
+            {
+                "name": "Berlin",
+                "admin1": "State of Berlin",
+                "country": "Germany",
+                "country_code": "DE",
+                "population": 3_426_354,
+                "feature_code": "PPLC",
+                "latitude": 52.52437,
+                "longitude": 13.41053,
+            },
+            {
+                "name": "Berlin",
+                "admin1": "Schleswig-Holstein",
+                "country": "Germany",
+                "country_code": "DE",
+                "feature_code": "PPL",
+                "latitude": 54.03518,
+                "longitude": 10.44908,
+            },
+        ]
+        with patch.object(
+            weather_broker,
+            "_request_json",
+            new=AsyncMock(return_value={"ok": True, "data": {"results": candidates}}),
+        ):
+            result = await weather_broker.resolve_location("Berlin, Germany")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["location"]["name"], "Berlin")
+        self.assertEqual(result["location"]["admin1"], "State of Berlin")
+        self.assertEqual(result["location"]["country"], "Germany")
+
+    async def test_population_dominance_selects_only_with_tenfold_difference(self):
+        candidates = [
+            {
+                "name": "Springfield",
+                "admin1": "Region A",
+                "country": "Exampleland",
+                "population": 500_000,
+                "latitude": 10,
+                "longitude": 10,
+            },
+            {
+                "name": "Springfield",
+                "admin1": "Region B",
+                "country": "Exampleland",
+                "population": 40_000,
+                "latitude": 20,
+                "longitude": 20,
+            },
+        ]
+        with patch.object(
+            weather_broker,
+            "_request_json",
+            new=AsyncMock(return_value={"ok": True, "data": {"results": candidates}}),
+        ):
+            result = await weather_broker.resolve_location("Springfield")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["location"]["admin1"], "Region A")
+
+    async def test_comparable_populations_remain_ambiguous(self):
+        candidates = [
+            {
+                "name": "Springfield",
+                "admin1": "Region A",
+                "country": "Exampleland",
+                "population": 500_000,
+                "latitude": 10,
+                "longitude": 10,
+            },
+            {
+                "name": "Springfield",
+                "admin1": "Region B",
+                "country": "Exampleland",
+                "population": 60_000,
+                "latitude": 20,
+                "longitude": 20,
+            },
+        ]
+        with patch.object(
+            weather_broker,
+            "_request_json",
+            new=AsyncMock(return_value={"ok": True, "data": {"results": candidates}}),
+        ):
+            result = await weather_broker.resolve_location("Springfield")
+
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"]["code"], "ambiguous_location")
+        self.assertEqual(len(result["error"]["candidates"]), 2)
+
     async def test_current_weather_converts_temperature_and_keeps_place(self):
         location = {
             "name": "Chicago",

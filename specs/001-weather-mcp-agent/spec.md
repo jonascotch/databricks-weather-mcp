@@ -41,9 +41,11 @@ invoking provider APIs.
    asks for current weather, **Then** the agent resolves the city without
    requiring coordinates and reports temperature, conditions, humidity, wind,
    and the resolved place name.
-2. **Given** a location is missing or matches multiple places, **When** the user
-   asks for current weather, **Then** the agent asks for a concise clarification
-   before retrieving weather.
+2. **Given** a location is missing or has multiple comparable matches, **When**
+   the user asks for current weather, **Then** the agent asks for a concise
+   clarification before retrieving weather. A clearly dominant canonical city
+   may be selected automatically, but the answer must identify its region and
+   country so the user can correct it.
 3. **Given** location lookup or the weather service is unavailable, **When** the
    user asks for current weather, **Then** the agent states which lookup failed
    instead of guessing.
@@ -110,8 +112,10 @@ used for the judgment.
    recommendation; when the high exceeds 23°C, it still presents the forecast
    range so the user can judge cool mornings or evenings.
 6. **Given** the recommendation question omits a location or names multiple
-   plausible places, **When** the user asks for advice, **Then** the agent
+   comparable places, **When** the user asks for advice, **Then** the agent
    clarifies the place before returning a location-specific recommendation.
+   When a clearly dominant canonical city is selected automatically, the agent
+   identifies its region and country in the answer.
 
 ---
 
@@ -250,7 +254,10 @@ timestamp.
   weather capabilities and MUST not reduce their reliability.
 - **FR-015**: When no place is stated, the system MUST ask the user which
   location they mean before attempting a location-specific lookup.
-- **FR-016**: When multiple plausible places match, the system MUST present
+- **FR-016**: When multiple plausible places match, the system MUST select a
+  clearly dominant canonical city only when provider metadata supports that
+  choice; the answer MUST identify its region and country so the user can
+  correct it. When no match is clearly dominant, the system MUST present
   distinguishing details and ask the user to choose before retrieving weather
   or returning a recommendation.
 - **FR-017**: When no place can be resolved or location lookup fails, the system
@@ -326,8 +333,10 @@ timestamp.
 - **SC-008**: In all tested weather questions containing a unique supported
   place name, users receive weather for the intended place without entering
   coordinates, and the response identifies that place.
-- **SC-009**: In all tested cases with a missing or ambiguous place, the system
-  asks for clarification before returning location-specific weather or advice.
+- **SC-009**: In all tested cases with a missing place or multiple comparable
+  location matches, the system asks for clarification before returning
+  location-specific weather or advice. When it selects a dominant match, it
+  identifies the selected region and country in the response.
 - **SC-010**: In all tested location lookup failures, the system identifies the
   location-resolution problem and returns no fabricated weather result.
 - **SC-011**: Place-resolution behavior is consistent across current weather,

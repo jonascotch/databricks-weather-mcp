@@ -24,6 +24,12 @@
   requires CC BY 4.0 attribution; document Open-Meteo and data attribution in
   the README. Use only a small number of requested variables and handle provider
   failure explicitly.
+- **Duplicate-name resolution**: When exact-name matches remain, prefer a
+  unique Open-Meteo primary-capital (`PPLC`) match. Otherwise, automatically
+  select only when population is known for every candidate, the largest is at
+  least 100,000, and it is at least ten times the second-largest. Include the
+  resolved region and country in every successful weather result; when the
+  metadata does not establish a clear winner, ask the user to choose.
 
 ### Databricks MCP hosting and connection
 
