@@ -37,12 +37,13 @@ Represents a possible geocoding match.
 | `timezone` | string, optional | Used to interpret forecast dates when returned. |
 
 Zero candidates produces a not-found error. If multiple exact-name candidates
-remain, a unique `PPLC` match may be selected; otherwise a candidate may be
-selected when every candidate has population metadata, the largest population is
-at least 100,000, and it is at least ten times the second-largest population.
-The selected region and country are returned with the weather so the user can
-correct an automatic choice. When no candidate meets these criteria, the broker
-returns ambiguity details and the agent asks the user to choose.
+remain, select a clearly dominant canonical city when the user's stated country
+or region and candidate details make it evident. A unique `PPLC` match or a
+population at least 100,000 and ten times the second-largest may establish
+dominance when that metadata is available. The selected region and country are
+returned with the weather so the user can correct an automatic choice. When no
+candidate is clearly dominant, return ambiguity details and ask the user to
+choose.
 
 ## Resolved Location
 

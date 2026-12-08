@@ -255,11 +255,13 @@ timestamp.
 - **FR-015**: When no place is stated, the system MUST ask the user which
   location they mean before attempting a location-specific lookup.
 - **FR-016**: When multiple plausible places match, the system MUST select a
-  clearly dominant canonical city only when provider metadata supports that
-  choice; the answer MUST identify its region and country so the user can
-  correct it. When no match is clearly dominant, the system MUST present
-  distinguishing details and ask the user to choose before retrieving weather
-  or returning a recommendation.
+  clearly dominant canonical city when the user's stated country or region and
+  the candidate details make the intended major city clear; the answer MUST
+  identify its region and country so the user can correct it. Provider
+  population and feature-code metadata SHOULD be used when available. When no
+  match is clearly dominant, the system MUST present distinguishing details and
+  ask the user to choose before retrieving weather or returning a
+  recommendation.
 - **FR-017**: When no place can be resolved or location lookup fails, the system
   MUST explain the location-resolution issue and MUST NOT invent coordinates
   or present weather as if the location were resolved.

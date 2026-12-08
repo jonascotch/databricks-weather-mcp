@@ -59,6 +59,10 @@ The answer includes the selected region and country. The live
 `Berlin, Germany` geocoding response identifies Berlin, State of Berlin as the
 primary capital with population 3,426,354; the second Berlin match in
 Schleswig-Holstein has no population metadata.
+If an ambiguous result still reaches the agent, the system prompt also permits
+selection of a clearly canonical major city from the user's country/region and
+the candidate details, retries with the full candidate name, and identifies the
+selection in the answer. It asks only when the candidates remain comparable.
 
 ## Databricks MCP App
 

@@ -24,12 +24,13 @@
   requires CC BY 4.0 attribution; document Open-Meteo and data attribution in
   the README. Use only a small number of requested variables and handle provider
   failure explicitly.
-- **Duplicate-name resolution**: When exact-name matches remain, prefer a
-  unique Open-Meteo primary-capital (`PPLC`) match. Otherwise, automatically
-  select only when population is known for every candidate, the largest is at
-  least 100,000, and it is at least ten times the second-largest. Include the
-  resolved region and country in every successful weather result; when the
-  metadata does not establish a clear winner, ask the user to choose.
+- **Duplicate-name resolution**: The broker prefers a unique Open-Meteo
+  primary-capital (`PPLC`) match or a population-dominant match when metadata is
+  available. If an ambiguous result still reaches the agent, its system prompt
+  allows selecting a clearly canonical major city using the user's stated
+  country/region and candidate details (for example Berlin, Germany), then
+  retrying with the full candidate name. The final answer identifies the
+  selected region and country. If the candidates are comparable, ask the user.
 
 ### Databricks MCP hosting and connection
 

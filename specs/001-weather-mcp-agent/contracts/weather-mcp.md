@@ -57,11 +57,12 @@ Error result:
 Do not include stack traces, credentials, or raw provider responses. The agent
 must treat `ok: false` as failure, ask for user clarification for missing or
 ambiguous places, and never produce a weather answer from an error result.
-For multiple exact-name candidates, the broker may select a unique primary
-capital (`feature_code` `PPLC`) or a population-dominant city when every
-candidate has a population, the largest is at least 100,000, and at least ten
-times the second-largest. A successful result always includes the selected
-region and country; otherwise the broker returns `ambiguous_location`.
+For multiple exact-name candidates, a clearly dominant canonical city may be
+selected when the user's stated country or region and candidate details make
+the intended major city evident. A unique primary capital (`feature_code`
+`PPLC`) or a population-dominant city may establish this when provider metadata
+is available. A successful result always includes the selected region and
+country; otherwise the broker returns `ambiguous_location`.
 Ambiguous candidate objects include optional `population` and `feature_code`
 fields when Open-Meteo provides them.
 
@@ -152,10 +153,11 @@ temperature range as context. Malformed or impossible calendar dates return
   questions, and recommendation for umbrella/jacket advice.
 - Extract a place from the current question. Do not reuse a prior place unless
   the user explicitly refers to it.
-- If a tool reports a missing or unresolved ambiguous location, ask a concise
-  clarification and wait before retrying. When the broker returns a clearly
-  dominant resolved location, state its region and country so the user can
-  correct the selection.
+- If a tool reports a missing location, ask a concise clarification before
+  calling it. For ambiguous candidates, select and retry with a clearly
+  dominant canonical city when the user's stated country or region makes it
+  evident; identify the selected region and country in the answer. Ask the user
+  only when candidates remain comparable or the intended place is uncertain.
 - If geocoding or weather retrieval fails, state which failed and do not invent
   data or continue to a recommendation.
 - Distinguish forecast facts from recommendation judgments and explain the
