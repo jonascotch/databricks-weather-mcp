@@ -102,10 +102,12 @@ and document three real demonstrations.
 agent and finds at least three examples containing the question, tool call, and
 final answer.
 
-- [ ] T019 [P] [US4] Write `docs/agent-system-prompt.md` with tool-selection order, missing/ambiguous-location clarification, and FR-018 precedence: use a place named in the current question over conversation history, and reuse a prior place only when the user explicitly refers to it; include umbrella/jacket thresholds and instructions to report retrieval failures rather than invent weather.
-- [ ] T020 [P] [US4] Document setup, architecture, Open-Meteo attribution, Databricks authentication, and deployment steps in `README.md` and `specs/001-weather-mcp-agent/quickstart.md`.
+- [X] T019 [P] [US4] Write `docs/agent-system-prompt.md` with tool-selection order, missing/ambiguous-location clarification, and FR-018 precedence: use a place named in the current question over conversation history, and reuse a prior place only when the user explicitly refers to it; include umbrella/jacket thresholds and instructions to report retrieval failures rather than invent weather.
+- [X] T020 [P] [US4] Document setup, architecture, Open-Meteo attribution, Databricks authentication, and deployment steps in `README.md` and `specs/001-weather-mcp-agent/quickstart.md`.
 - [ ] T021 [US4] Verify the final integrated MCP App and Agent Bricks deployment using `mcp_server/app.yaml` and `agent/agent/mcps.py`; confirm the direct MCP App `/mcp` URL is configured and the deployed agent service principal has `CAN USE` through Databricks App permissions.
+  - Source configuration check (2026-12-08): `agent/app.yaml` contains the deployed MCP `/mcp` URL. The deployed Agent Bricks agent and its service-principal `CAN USE` permission have not been verified.
 - [ ] T022 [US4] Run three distinct natural-language questions against the deployed agent and record each question, actual tool call, and final answer in `docs/demonstrations.md`.
+  - User-reported direct MCP Playground evidence (2026-12-08): A Berlin recommendation request called `get_travel_recommendation` successfully after the MCP source was synced. This is not a run against the deployed Agent Bricks agent; the three required demonstrations remain outstanding.
 
 **Checkpoint**: Verify the deployed-agent Independent Test, report the three
 demonstrations, and pause for review before starting US5.

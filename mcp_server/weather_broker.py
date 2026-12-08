@@ -61,7 +61,11 @@ def _error(code: str, message: str, retryable: bool = False) -> dict[str, Any]:
 def _normalized_words(value: str) -> set[str]:
     normalized = unicodedata.normalize("NFKD", value).casefold()
     normalized = "".join(char for char in normalized if not unicodedata.combining(char))
-    return set(re.findall(r"[a-z0-9]+", normalized))
+    words = set(re.findall(r"[a-z0-9]+", normalized))
+    if "usa" in words:
+        words.remove("usa")
+        words.update(("united", "states"))
+    return words
 
 
 def _number(value: Any) -> float | None:

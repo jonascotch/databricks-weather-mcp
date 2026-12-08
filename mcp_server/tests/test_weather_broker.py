@@ -74,6 +74,35 @@ class WeatherBrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["location"]["name"], "Wellington")
 
+    async def test_usa_alias_matches_united_states_candidate(self):
+        candidates = [
+            {
+                "name": "Portland",
+                "admin1": "Oregon",
+                "country": "United States",
+                "country_code": "US",
+                "latitude": 45.52345,
+                "longitude": -122.67621,
+            },
+            {
+                "name": "Portland Heights",
+                "admin1": "Oregon",
+                "country": "United States",
+                "country_code": "US",
+                "latitude": 45.50567,
+                "longitude": -122.70315,
+            },
+        ]
+        with patch.object(
+            weather_broker,
+            "_request_json",
+            new=AsyncMock(return_value={"ok": True, "data": {"results": candidates}}),
+        ):
+            result = await weather_broker.resolve_location("Portland, Oregon, USA")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["location"]["name"], "Portland")
+
     async def test_primary_capital_is_selected_over_minor_same_name_place(self):
         candidates = [
             {

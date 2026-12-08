@@ -41,6 +41,12 @@ guarantee. Include Open-Meteo attribution in the submission README.
 6. Make at least one real Open-Meteo request when the provider is available.
    Record the request and expected output in `docs/demonstrations.md`.
 
+The Agent Bricks prompt source is `agent/agent/weather_prompt.py`; the copyable
+version is in `docs/agent-system-prompt.md`. A client connected directly to the
+MCP App does not automatically inherit that prompt. Add it to the client's
+system instructions and verify that the client has enabled all three tools.
+Prompt instructions guide tool selection but do not enforce it.
+
 **US3 local verification (2026-12-08):** The broker suite passed 14 tests,
 including strict umbrella and jacket thresholds, malformed dates, dates outside
 the available forecast, and propagation of location errors. MCP discovery
@@ -99,6 +105,16 @@ out-of-range forecast-length behavior.
   unverified; its system prompt instructs it to explain the 1–7 day range and
   ask for a valid length.
 
+- After syncing the MCP source that exposes `get_travel_recommendation`, a
+  direct AI Playground request for umbrella and jacket advice in Berlin called
+  that tool for `2026-12-09`. It resolved Berlin to State of Berlin, Germany
+  and returned a 100% precipitation probability with temperatures of 0.1°C
+  low and 7.0°C high; both recommendations were true. The final answer
+  described the rain as heavy even though the recommendation result did not
+  include precipitation intensity. The system prompt now explicitly prohibits
+  inferring weather type or intensity from probability. This is a user-reported
+  direct MCP Playground result, not a deployed Agent Runtime verification.
+
 ## Agent Bricks Agent
 
 1. Scaffold the Agent Bricks CLI LangGraph project:
@@ -112,8 +128,10 @@ out-of-range forecast-length behavior.
    in `agent/.env`; for the deployed Agent Runtime App, configure the same
    setting in its environment. Do not register this App-hosted MCP server
    through Unity Gateway.
-3. Add the system prompt from `docs/agent-system-prompt.md`, then run the agent
-   locally from the generated project:
+3. The Agent Bricks agent loads its prompt from
+   `agent/agent/weather_prompt.py`. For a separate direct MCP client, copy the
+   prompt from `docs/agent-system-prompt.md` into that client's system
+   instructions. Then run the agent locally from the generated project:
 
    ```bash
    cd agent
@@ -127,6 +145,12 @@ out-of-range forecast-length behavior.
    service principal `CAN USE` permission on the MCP App.
 6. Repeat the three questions against the deployed agent. Save each question,
    tool call, and final answer in `docs/demonstrations.md`.
+
+Before deploying, sync the intended source revision into the Databricks
+workspace. A Databricks App deployment does not automatically pull the latest
+code from GitHub. After deployment, refresh the MCP client/tool listing and
+confirm `get_current_weather`, `get_forecast`, and `get_travel_recommendation`
+are all available.
 
 The MCP App is connected directly by URL as an external MCP tool. Databricks
 documents that an App-hosted MCP server cannot itself be registered as a Unity
