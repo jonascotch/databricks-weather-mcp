@@ -41,6 +41,19 @@ guarantee. Include Open-Meteo attribution in the submission README.
 6. Make at least one real Open-Meteo request when the provider is available.
    Record the request and expected output in `docs/demonstrations.md`.
 
+**Local HTTP smoke verification (2026-12-13):** A local FastMCP 4.2.9
+Streamable HTTP server exposed all three tools. Live Open-Meteo checks returned
+current conditions for Porto, Porto District, Portugal; a three-day Wellington
+forecast for 2026-12-14 through 2026-12-16; and a recommendation for
+2026-12-14 (3% precipitation, no umbrella recommendation, jacket recommended
+with a 13.6°C low and 18.5°C high). Relevant failures also behaved as expected:
+`Porto, Portugal` returned `ambiguous_location`, an eight-day forecast returned
+`invalid_input`, and the impossible recommendation date `2026-02-31` returned
+`invalid_input`. The current-weather MCP request took 2.05 seconds; this
+measures the local tool call only, not the agent/model end-to-end response.
+These checks do not verify deployed Agent Runtime behavior or location
+precedence across conversation turns.
+
 The Agent Bricks prompt source is `agent/agent/weather_prompt.py`; the copyable
 version is in `docs/agent-system-prompt.md`. A client connected directly to the
 MCP App does not automatically inherit that prompt. Add it to the client's
@@ -191,43 +204,59 @@ moving to the next user story:
 
 ## Lakebase and Dashboard
 
-1. Create a Lakebase Postgres database in the workspace and initialize the
-   interaction table using `dashboard/sql/init.sql`.
-2. In Databricks Apps, add the Lakebase database as a resource to the deployed
-   Agent Runtime app. Agent Runtime runs as that app's service principal; adding
-   the resource creates its Postgres role and injects the `PG*` connection
-   settings. `agentbricks deploy` does not automatically attach Lakebase.
-   Configure the non-secret `LAKEBASE_ENDPOINT` setting with the endpoint
-   identifier (`projects/<project-id>/branches/<branch-id>/endpoints/<endpoint-id>`).
-3. Before implementing the writer, use the authenticated AgentKit workspace
-   client to generate a short-lived database credential and verify an SSL
-   Postgres connection as the agent app's service principal. Grant only the
-   required schema/table privileges, including `INSERT`; verify whether the
-   resource's database-level `CREATE` grant can be revoked safely, and document
-   it if not.
-4. Add the Lakebase database as a resource to the dashboard Databricks App.
-   Grant the dashboard identity only schema `USAGE` and table `SELECT` for
-   interaction data. Review the resource's database-level `CONNECT` and
-   `CREATE` grants and document any grant that cannot be safely revoked. Grant
-   the cleanup job identity only the permission to delete eligible expired
-   records. Do not put credentials in source or checked-in config.
-5. If the Agent Runtime app cannot use the direct Postgres path, stop before
-   implementing persistence and revise the plan/contract to use the Lakebase
-   Data API over HTTPS with the AgentKit workspace authorization headers. Verify
-   the service-principal identity and table permissions for that path first.
-6. Configure a daily Databricks Workflow to run `dashboard/cleanup.py` with an
-   identity permitted to delete expired rows outside the 50-record floor.
-7. Deploy `dashboard/` as a separate Databricks App and restrict access to
-   authorized workspace users.
-8. Ask the deployed agent a weather question. Open the dashboard and select
-   **Refresh**; verify that the question, resolved place, tool activity,
-   outcome, answer, and timestamp appear.
-9. Verify the empty state, a Lakebase-unavailable error state, newest-first
-   ordering, the 50-record display limit, and retention: all records from the
-   previous 30 days plus the 50 newest remain, while older records outside the
-   newest 50 are deleted by the daily workflow. Confirm that a failed
-   interaction-record write does not prevent the agent from returning a
-   successful weather answer.
+`dashboard/sql/init.sql` creates the one privacy-limited interaction table,
+the UTC 30-day expiry trigger, and the newest-first index. Apply it as an
+authorized database owner after confirming the target Lakebase project,
+branch, and database. Do not store forecast or recommendation payloads.
+
+The direct Postgres path has been verified for the deployed Agent Runtime:
+the Lakebase database resource supplies `PGHOST`, `PGDATABASE`, `PGUSER`,
+`PGPORT`, and `PGSSLMODE`; `LAKEBASE_ENDPOINT` is a separate, non-secret
+endpoint identifier. The writer and dashboard obtain short-lived credentials
+with `WorkspaceClient().postgres.generate_database_credential(endpoint=...)`.
+Connections require SSL. Do not place OAuth credentials in app configuration,
+job parameters, or source.
+
+**Agent resource and grants:** `agent/app.yaml` declares the Lakebase resource
+and endpoint. The app runs as its service principal. The verified agent role
+has schema `USAGE` and table `INSERT`, without table read/update/delete or
+sequence grants; `id` is generated by `gen_random_uuid()`. The database-level
+`CREATE` grant was safely revoked while retaining `CONNECT` and `INSERT`.
+Confirm these grants after future app resource changes.
+
+**Dashboard app:** `dashboard/app.yaml` declares the same Lakebase resource and
+endpoint for the separate dashboard app. Deploy the app, identify its generated
+service principal/`PGUSER`, and grant that role schema `USAGE` plus `SELECT`
+only on the columns returned by the reader (`id`, `created_at`, `question`,
+`location_name`, `capabilities`, `outcome`, and `answer`). Revoke the
+resource-provided database-level `CREATE` grant when safe. Restrict the
+dashboard App's access to authorized workspace users in Databricks Apps.
+
+**Daily cleanup workflow:** `dashboard/databricks.yml` defines a daily 03:00
+UTC Lakeflow Job using the `dashboard/cleanup.py` Python script. It runs under
+a dedicated cleanup service principal. Apply the latest
+`dashboard/sql/init.sql` so the restricted cleanup function exists. Grant the
+cleanup database role schema `USAGE` and `EXECUTE` on
+`public.cleanup_weather_interactions()` only; the `SECURITY DEFINER` function
+deletes expired rows outside the newest 50 without granting the job table-level
+`DELETE` or `SELECT`. Set the bundle variables
+`cleanup_service_principal` and `cleanup_database_user` to its application ID
+and Lakebase role; update `lakebase_host`, `lakebase_database`, or
+`lakebase_endpoint` with the values for the target resource. Validate and
+deploy the bundle from `dashboard/` with the Databricks CLI.
+
+After deployment, ask the agent a weather question and select **Refresh**.
+Verify the dashboard shows the question summary, resolved location, tool
+activity, outcome, answer, and timestamp. Check the newest-first 50-row limit,
+loading/empty/storage-error states, and that cleanup retains all records less
+than 30 days old plus the 50 newest. The writer logs a generic error without
+credential details and does not suppress the weather answer if storage fails.
+
+**Implementation note:** The Agent Runtime writer, dashboard reader/UI, and
+cleanup job are present in `agent/agent/interaction_store.py` and `dashboard/`.
+The deployed dashboard resource, dashboard read grants, cleanup service
+principal/grants, workflow deployment, and end-to-end retention checks remain
+deployment-time verification items.
 
 ## Expected Outcomes
 

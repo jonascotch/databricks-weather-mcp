@@ -11,12 +11,15 @@ jacket recommendations from forecast evidence.
 User -> Agent Bricks LangGraph agent -> Databricks MCP App (/mcp)
                                       -> FastMCP tools -> weather_broker
                                                        -> Open-Meteo APIs
+                 agent -> Lakebase -> dashboard App (manual refresh)
 ```
 
 - `mcp_server/` contains the separately deployed FastMCP service and the
   Open-Meteo broker.
 - `agent/` contains the LangGraph agent, its system prompt, and the MCP
   connection configuration.
+- `dashboard/` contains the separate Python/Jinja review dashboard, its
+  Lakebase reader, and the scheduled retention-cleanup job.
 - `specs/001-weather-mcp-agent/` contains the feature contract, implementation
   plan, and detailed setup and validation guide.
 
@@ -25,8 +28,9 @@ The public MCP tools are `get_current_weather`, `get_forecast`, and
 uses a strict precipitation probability threshold above 40%; jacket advice
 requires a low below 15°C / 59°F and a high at or below 23°C / 73.4°F.
 
-The Lakebase interaction dashboard is a later project phase and is not included
-in the current MCP/agent deployment.
+The dashboard and interaction writer are implemented but require their
+Lakebase resource and Databricks deployments to be configured and verified;
+see the [Lakebase and dashboard quickstart](specs/001-weather-mcp-agent/quickstart.md#lakebase-and-dashboard).
 
 ## Requirements
 
@@ -99,6 +103,15 @@ For exact workspace-specific app creation and deployment steps, use the
 Databricks Apps and Agent Bricks CLI instructions available in your workspace;
 CLI flags can vary by installed version. An App-hosted MCP server is connected
 directly through its `/mcp` URL and does not need Unity Gateway registration.
+
+### Interaction dashboard
+
+The separate dashboard app is configured in `dashboard/app.yaml`; its Flask
+page reads the latest 50 records from Lakebase and refreshes only when selected.
+The weather agent writes a minimized interaction record using a short-lived
+Lakebase OAuth credential. The daily cleanup job definition is in
+`dashboard/databricks.yml`; deploy it with the Databricks CLI after assigning a
+least-privilege cleanup service principal.
 
 ### Agent browser UI
 
