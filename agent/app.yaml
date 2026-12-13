@@ -15,3 +15,11 @@ env:
   value: https://pypi.org/simple/
 - name: UV_DEFAULT_INDEX
   value: https://pypi.org/simple/
+- name: LAKEBASE_ENDPOINT
+  value: projects/databricks-vector-weather-retrieval-system/branches/production/endpoints/primary
+resources:
+- name: database
+  postgres:
+    branch: projects/databricks-vector-weather-retrieval-system/branches/production
+    database: projects/databricks-vector-weather-retrieval-system/branches/production/databases/databricks-postgres
+    permission: CAN_CONNECT_AND_CREATE
