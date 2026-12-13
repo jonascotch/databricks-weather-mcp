@@ -29,9 +29,10 @@ uses a strict precipitation probability threshold above 40%; jacket advice
 requires a low below 15°C / 59°F and a high at or below 23°C / 73.4°F.
 
 The agent's Lakebase resource, endpoint, direct Postgres connection path, and
-agent database grants have been verified. The interaction-logging agent,
-dashboard, and cleanup job have now been deployed and verified, based on the
-user-reported checks recorded in the task and quickstart documents. See the
+agent database grants have been verified. The user reports that the
+interaction-logging agent, dashboard, and cleanup job are deployed and their
+checks pass; current Databricks run output is not yet attached to the project.
+See the
 [Lakebase and dashboard quickstart](specs/001-weather-mcp-agent/quickstart.md#lakebase-and-dashboard)
 for the current setup and permission requirements.
 
@@ -149,8 +150,10 @@ a simple forecast, and 14 seconds for a forecast plus umbrella/jacket advice.
 The three deployed-agent demonstrations are recorded in
 [`docs/demonstrations.md`](docs/demonstrations.md).
 
-The final workspace checks are user-reported rather than independently
-reproduced in this local environment. See the
+Current Databricks run outputs for T014, T018, T032, and T033 have not been
+attached. Those tasks remain open until the run evidence is recorded. The
+reported results were not independently reproduced in this local environment.
+See the
 [weather MCP quickstart](specs/001-weather-mcp-agent/quickstart.md) for the
 verification record and
 [`tasks.md`](specs/001-weather-mcp-agent/tasks.md) for task status.

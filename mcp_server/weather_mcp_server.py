@@ -20,7 +20,15 @@ async def get_current_weather(location: str) -> dict:
 
     Returns:
         A JSON-compatible result containing the resolved place and current weather,
-        or a documented error with a clear code and user-safe message.
+        or {"ok": false, "error": {"code": ..., "message": ...}}.
+        Error codes include location_not_found, ambiguous_location,
+        geocoding_unavailable, weather_unavailable, and
+        invalid_provider_response. An ambiguous_location error also contains a
+        candidates list, for example:
+        {"ok": false, "error": {"code": "ambiguous_location",
+        "message": "More than one place matches. Specify a region or country.",
+        "retryable": false, "candidates": [{"name": "Portland",
+        "admin1": "Oregon", "country": "United States"}]}}.
     """
     return await weather_broker.get_current_weather(location)
 
@@ -35,7 +43,13 @@ async def get_forecast(location: str, days: int) -> dict:
 
     Returns:
         A JSON-compatible result containing one normalized entry per requested
-        local date, or a documented error with a clear code and user-safe message.
+        local date, or {"ok": false, "error": {"code": ..., "message": ...}}.
+        Invalid day counts return invalid_input. Location and provider failures
+        use the same codes as get_current_weather; ambiguous_location includes
+        candidate locations in error.candidates. For example, days=8 returns
+        {"ok": false, "error": {"code": "invalid_input", "message":
+        "The forecast length must be an integer from 1 through 7 days.",
+        "retryable": false}}.
     """
     return await weather_broker.get_forecast(location, days)
 
@@ -54,8 +68,16 @@ async def get_travel_recommendation(location: str, date: str) -> dict:
 
     Returns:
         A JSON-compatible result with recommendations, the forecast values and
-        thresholds used as evidence, or a documented user-safe location, date,
-        or provider error.
+        thresholds used as evidence, or {"ok": false, "error": {"code": ...,
+        "message": ...}}. Invalid dates return invalid_input. A valid date
+        outside the available forecast range returns date_out_of_range with
+        the available local-date range in error.message. Ambiguous locations
+        include candidates in error.candidates; provider failures use the
+        documented geocoding_unavailable, weather_unavailable, or
+        invalid_provider_response codes. For example:
+        {"ok": false, "error": {"code": "date_out_of_range", "message":
+        "Choose a date from <first-date> through <last-date> for a recommendation.",
+        "retryable": false}}.
     """
     return await weather_broker.get_travel_recommendation(location, date)
 

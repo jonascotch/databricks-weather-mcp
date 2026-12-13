@@ -112,3 +112,6 @@ Berlin, Germany (State of Berlin).
 - [x] Ran against the deployed Agent Bricks agent.
 - [x] Confirmed `get_travel_recommendation` was called for the requested local date.
 - [x] Confirmed the answer's location, forecast facts, and recommendations match the result.
+- [x] Location-resolution evidence: the tool resolved the named `Berlin, Germany`
+  to `Berlin, State of Berlin, Germany`, and the final answer explicitly names
+  the resolved region.
