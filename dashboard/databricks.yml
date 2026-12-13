@@ -1,0 +1,52 @@
+bundle:
+  name: weather-interaction-cleanup
+
+variables:
+  cleanup_service_principal:
+    description: Application ID of the service principal that owns and runs the cleanup job.
+  lakebase_endpoint:
+    description: Lakebase endpoint identifier, not a credential.
+  lakebase_host:
+    description: Lakebase Postgres host supplied by the Databricks database resource.
+  lakebase_database:
+    description: Lakebase database name.
+  cleanup_database_user:
+    description: PostgreSQL role for the cleanup service principal with only required DELETE permissions.
+
+resources:
+  jobs:
+    weather_interaction_cleanup:
+      name: weather-interaction-cleanup
+      run_as:
+        service_principal_name: ${var.cleanup_service_principal}
+      schedule:
+        quartz_cron_expression: "0 0 3 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: cleanup_expired_interactions
+          environment_key: cleanup_environment
+          python_script_task:
+            python_file: ./cleanup.py
+            source: WORKSPACE
+            parameters:
+              - --lakebase-endpoint
+              - ${var.lakebase_endpoint}
+              - --pg-host
+              - ${var.lakebase_host}
+              - --pg-database
+              - ${var.lakebase_database}
+              - --pg-user
+              - ${var.cleanup_database_user}
+      environments:
+        - environment_key: cleanup_environment
+          spec:
+            environment_version: "4"
+            dependencies:
+              - databricks-sdk>=0.124.0
+              - psycopg[binary]>=3.2,<4
+
+targets:
+  dev:
+    default: true
+    mode: development

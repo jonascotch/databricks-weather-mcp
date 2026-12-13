@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Weather interactions</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17212b; background: #f5f7fa; }
+      body { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      h1 { margin: 0; font-size: 1.65rem; }
+      button { padding: .6rem 1rem; border: 0; border-radius: .4rem; color: white; background: #1769aa; font: inherit; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: wait; }
+      #status { min-height: 1.5rem; margin: 1.25rem 0; color: #465564; }
+      #status.error { color: #a32121; }
+      #records { display: grid; gap: .85rem; }
+      .record { padding: 1rem; border: 1px solid #d5dce3; border-radius: .55rem; background: white; }
+      .record header { align-items: flex-start; }
+      .record h2 { margin: 0 0 .35rem; font-size: 1rem; }
+      .meta { color: #526170; font-size: .9rem; }
+      .outcome { flex: 0 0 auto; padding: .2rem .5rem; border-radius: 999px; background: #e8f4ec; color: #175c31; font-size: .8rem; }
+      .outcome.failure { background: #fbeaea; color: #8d1c1c; }
+      .answer { margin: .85rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      [hidden] { display: none !important; }
+      @media (max-width: 560px) { header { align-items: flex-start; flex-direction: column; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Recent weather interactions</h1>
+      <button id="refresh" type="button">Refresh</button>
+    </header>
+    <p id="status" role="status" aria-live="polite">Loading interactions…</p>
+    <section id="records" aria-label="Weather interactions"></section>
+    <script>
+      const status = document.getElementById("status");
+      const records = document.getElementById("records");
+      const refreshButton = document.getElementById("refresh");
+
+      function addText(parent, tag, className, value) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = value == null ? "" : String(value);
+        parent.append(element);
+        return element;
+      }
+
+      function render(items) {
+        records.replaceChildren();
+        if (!items.length) {
+          status.className = "";
+          status.textContent = "No weather interactions have been recorded yet.";
+          return;
+        }
+        status.className = "";
+        status.textContent = `${items.length} recent interaction${items.length === 1 ? "" : "s"}`;
+        for (const item of items) {
+          const article = document.createElement("article");
+          article.className = "record";
+          const heading = document.createElement("header");
+          const title = document.createElement("div");
+          addText(title, "h2", "", item.question);
+          const place = [item.location_name, new Date(item.created_at).toLocaleString()]
+            .filter(Boolean).join(" · ");
+          addText(title, "div", "meta", place);
+          heading.append(title);
+          addText(heading, "span", `outcome${item.outcome === "failure" ? " failure" : ""}`, item.outcome);
+          article.append(heading);
+          addText(article, "div", "meta", `Tools: ${(item.capabilities || []).join(", ") || "none"}`);
+          if (item.answer) addText(article, "p", "answer", item.answer);
+          records.append(article);
+        }
+      }
+
+      async function refresh() {
+        refreshButton.disabled = true;
+        status.className = "";
+        status.textContent = "Loading interactions…";
+        try {
+          const response = await fetch("/api/interactions", { cache: "no-store" });
+          const data = await response.json();
+          if (!response.ok || !data.ok) {
+            throw new Error(data.error || "Interaction records could not be loaded.");
+          }
+          render(data.interactions);
+        } catch (_error) {
+          records.replaceChildren();
+          status.className = "error";
+          status.textContent = "Interaction records could not be loaded. Try Refresh again later.";
+        } finally {
+          refreshButton.disabled = false;
+        }
+      }
+
+      refreshButton.addEventListener("click", refresh);
+      refresh();
+    </script>
+  </body>
+</html>

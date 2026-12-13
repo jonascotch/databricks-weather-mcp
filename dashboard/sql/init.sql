@@ -30,3 +30,31 @@ EXECUTE FUNCTION public.set_weather_interaction_expiry();
 
 CREATE INDEX IF NOT EXISTS weather_interactions_created_at_idx
     ON public.weather_interactions (created_at DESC, id DESC);
+
+CREATE OR REPLACE FUNCTION public.cleanup_weather_interactions()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+    deleted_count INTEGER;
+BEGIN
+    WITH newest AS (
+        SELECT id
+        FROM public.weather_interactions
+        ORDER BY created_at DESC, id DESC
+        LIMIT 50
+    )
+    DELETE FROM public.weather_interactions AS interaction
+    WHERE interaction.expires_at <= CURRENT_TIMESTAMP
+      AND NOT EXISTS (
+          SELECT 1 FROM newest WHERE newest.id = interaction.id
+      );
+
+    GET DIAGNOSTICS deleted_count = ROW_COUNT;
+    RETURN deleted_count;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.cleanup_weather_interactions() FROM PUBLIC;
