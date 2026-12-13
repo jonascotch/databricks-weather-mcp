@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 from collections.abc import AsyncGenerator, Callable
 from functools import lru_cache
@@ -12,6 +14,7 @@ from langgraph.types import Command
 from pydantic import TypeAdapter, ValidationError
 
 from agent.mcps import build_mcp_servers
+from agent.interaction_store import interaction_from_messages, persist_weather_interaction
 
 # Importing the tools package auto-registers every tool module.
 from agent.tools import all_tools
@@ -42,6 +45,7 @@ from agent.weather_prompt import WEATHER_SYSTEM_PROMPT
 # as AGENT_MODEL_SERVICE_AGENT), so `agentbricks experimental models upgrade` can change the model without a code
 # change. Fallback switched from claude-sonnet-5-5 (not available in this workspace) to llama-4-maverick.
 MODEL = resolve_model_service() or "system.ai.llama-4-maverick"
+_logger = logging.getLogger(__name__)
 
 # Tools that require human approval before they run. Map a tool name to True to allow every decision
 # (approve / edit / reject / respond), or to a config dict to restrict them (see HumanInTheLoopMiddleware).
@@ -220,6 +224,8 @@ async def run_agent(
     await _validate_approval_resume(graph, config, agent_input)
 
     last_update: Any = None
+    interaction_messages: list[Any] = []
+    interrupted = False
     with start_trace(name="invoke", inputs=agent_input, session_id=session_id) as span:
         async for event in graph.astream(
             input=agent_input,
@@ -229,6 +235,30 @@ async def run_agent(
         ):
             if event[0] == "updates":
                 last_update = event[1]
+                if "__interrupt__" in event[1]:
+                    interrupted = True
+                for node_data in event[1].values():
+                    if isinstance(node_data, dict):
+                        interaction_messages.extend(node_data.get("messages", []))
             yield event
         if span is not None and last_update is not None:
             span.set_outputs(last_update)
+
+    if not interrupted:
+        try:
+            interaction = interaction_from_messages(interaction_messages)
+            if interaction is not None:
+                workspace = _app_workspace_client()
+                await asyncio.wait_for(
+                    asyncio.to_thread(
+                        persist_weather_interaction,
+                        interaction,
+                        workspace_client=workspace,
+                    ),
+                    timeout=10,
+                ),
+        except Exception as error:
+            _logger.error(
+                "Weather interaction persistence failed (%s)",
+                type(error).__name__,
+            )

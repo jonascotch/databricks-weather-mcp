@@ -6,10 +6,12 @@ model; it is skipped unless a workspace profile is configured.
 """
 
 import os
+from contextlib import nullcontext
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+from agent.interaction_store import WeatherInteraction
 from agent.tools import all_tools
 from langchain_core.tools import BaseTool
 from runtime.adapter import _serialize_events
@@ -199,6 +201,89 @@ async def test_adapter_calls_same_run_agent_for_invoke_and_recovery(monkeypatch)
     create_graph.assert_awaited_once_with("runtime-session", None)
     assert "session_id" not in response
     assert "session_id" not in recovered
+
+
+@pytest.mark.asyncio
+async def test_weather_persistence_failure_does_not_suppress_stream(monkeypatch, caplog):
+    import agent.agent as agent_module
+
+    messages = [
+        SimpleNamespace(
+            tool_calls=[
+                {
+                    "id": "weather-call",
+                    "name": "get_current_weather",
+                    "args": {"location": "Porto"},
+                }
+            ],
+            type="ai",
+            content="",
+        )
+    ]
+    events = [("updates", {"agent": {"messages": messages}})]
+
+    class Graph:
+        def astream(self, **_kwargs):
+            return _aiter(events)
+
+    interaction = WeatherInteraction(
+        question="Current weather request in Porto, Portugal",
+        location_name="Porto, Portugal",
+        capabilities=["get_current_weather"],
+        outcome="success",
+        answer="Clear.",
+    )
+    persist = Mock(side_effect=RuntimeError("database password must not be logged"))
+    monkeypatch.setattr(agent_module, "start_trace", lambda **_kwargs: nullcontext())
+    monkeypatch.setattr(agent_module, "interaction_from_messages", lambda _messages: interaction)
+    monkeypatch.setattr(agent_module, "_app_workspace_client", lambda: object())
+    monkeypatch.setattr(agent_module, "persist_weather_interaction", persist)
+
+    streamed = [
+        event
+        async for event in agent_module.run_agent(
+            {"messages": []},
+            session_id="weather-session",
+            graph=Graph(),
+        )
+    ]
+
+    assert streamed == events
+    persist.assert_called_once()
+    assert "RuntimeError" in caplog.text
+    assert "database password" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_interrupted_weather_turn_is_not_persisted(monkeypatch):
+    import agent.agent as agent_module
+
+    events = [("updates", {"__interrupt__": ("pending approval",)})]
+
+    class Graph:
+        def astream(self, **_kwargs):
+            return _aiter(events)
+
+    persist = Mock()
+    monkeypatch.setattr(agent_module, "start_trace", lambda **_kwargs: nullcontext())
+    monkeypatch.setattr(
+        agent_module,
+        "interaction_from_messages",
+        Mock(side_effect=AssertionError("interrupted turns must not be persisted")),
+    )
+    monkeypatch.setattr(agent_module, "persist_weather_interaction", persist)
+
+    streamed = [
+        event
+        async for event in agent_module.run_agent(
+            {"messages": []},
+            session_id="weather-session",
+            graph=Graph(),
+        )
+    ]
+
+    assert streamed == events
+    persist.assert_not_called()
 
 
 def _has_workspace_auth() -> bool:
