@@ -28,14 +28,18 @@ The public MCP tools are `get_current_weather`, `get_forecast`, and
 uses a strict precipitation probability threshold above 40%; jacket advice
 requires a low below 15°C / 59°F and a high at or below 23°C / 73.4°F.
 
-The dashboard and interaction writer are implemented but require their
-Lakebase resource and Databricks deployments to be configured and verified;
-see the [Lakebase and dashboard quickstart](specs/001-weather-mcp-agent/quickstart.md#lakebase-and-dashboard).
+The agent's Lakebase resource, endpoint, direct Postgres connection path, and
+agent database grants have been verified. The interaction-logging agent,
+dashboard, and cleanup job have now been deployed and verified, based on the
+user-reported checks recorded in the task and quickstart documents. See the
+[Lakebase and dashboard quickstart](specs/001-weather-mcp-agent/quickstart.md#lakebase-and-dashboard)
+for the current setup and permission requirements.
 
 ## Requirements
 
 - Python 3.12 and `uv`
-- A Databricks workspace with Databricks Apps and Agent Bricks CLI/Agent Runtime
+- A Databricks workspace with Databricks Apps, Agent Bricks CLI/Agent Runtime,
+  and Databricks CLI (for the dashboard cleanup job)
 - OAuth access to the workspace and permission to deploy Apps and agents
 - Network access to Open-Meteo
 
@@ -88,13 +92,10 @@ intended revision before deploying.
 4. Grant the deployed agent's service principal **CAN USE** permission on the
    MCP App. Databricks Apps MCP calls use OAuth; the server does not accept a
    hard-coded API token.
-5. From `agent/`, use the installed Agent Bricks CLI to deploy the agent, for
-   example:
-
-   ```bash
-   agentbricks --profile <profile> deploy <agent-name> --source .
-   ```
-
+5. From `agent/`, deploy the agent with the installed Agent Bricks CLI. The
+   exact deployment command and options depend on the installed CLI version;
+   check its deployment help and the
+   [Databricks quickstart](specs/001-weather-mcp-agent/quickstart.md#agent-bricks-agent).
 6. Verify tool discovery and run current-weather, multi-day forecast, and
    recommendation questions against the deployed agent. Confirm the actual
    tool call, resolved location, forecast date, and final answer for each.
@@ -104,28 +105,52 @@ Databricks Apps and Agent Bricks CLI instructions available in your workspace;
 CLI flags can vary by installed version. An App-hosted MCP server is connected
 directly through its `/mcp` URL and does not need Unity Gateway registration.
 
+### Deployed application URLs
+
+- **MCP App:** [https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com](https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com)
+  - MCP endpoint: [https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com/mcp](https://mcp-databricks-weather-7474651628436562.aws.databricksapps.com/mcp)
+- **Agent Bricks chat UI:** [https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com](https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com)
+- **Interaction dashboard:** [https://weather-agent-persistence-7474651628436562.aws.databricksapps.com](https://weather-agent-persistence-7474651628436562.aws.databricksapps.com)
+
 ### Interaction dashboard
 
 The separate dashboard app is configured in `dashboard/app.yaml`; its Flask
 page reads the latest 50 records from Lakebase and refreshes only when selected.
-The weather agent writes a minimized interaction record using a short-lived
-Lakebase OAuth credential. The daily cleanup job definition is in
-`dashboard/databricks.yml`; deploy it with the Databricks CLI after assigning a
-least-privilege cleanup service principal.
+The agent source writes a minimized summary after completed weather
+interactions, using a short-lived Lakebase OAuth credential; it does not persist
+the raw prompt or conversation history, and a logging failure does not suppress
+the weather answer. Records are marked to expire 30 days after creation; the
+daily cleanup removes expired records except for the 50 newest. The job
+definition is in `dashboard/databricks.yml`. The user reports that the deployed
+dashboard is restricted to authorized workspace users, its database role has
+read-only column access, and the cleanup identity has only schema usage and
+function execution. See the
+[Lakebase and dashboard quickstart](specs/001-weather-mcp-agent/quickstart.md#lakebase-and-dashboard)
+for SQL setup, deployment, grants, and verification.
 
 ### Agent browser UI
 
-The deployed Agent Bricks chat UI is served at the app root:
-[`https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com/`](https://agent-bricks-weather-mcp-7474651628436562.aws.databricksapps.com/).
-Open it as an authorized workspace user. The browser UI supplies its session ID
+Open the **Agent Bricks chat UI** listed above as an authorized workspace user.
+The browser UI supplies its session ID
 when loading runtime configuration; a direct request to `/api/ui/config` must
 include `?session_id=<UUID>`. A deployed current-weather interaction through
 the agent is recorded in [`docs/demonstrations.md`](docs/demonstrations.md).
 
 ## Validation and status
 
-See the
-[weather MCP quickstart](specs/001-weather-mcp-agent/quickstart.md) for local
-smoke scenarios, Databricks setup, and user-reported results. Deployed-agent
-permissions and demonstrations must be verified in the target workspace; local
-tool tests do not establish that deployment access is configured.
+**Status as of 2026-12-13:** Local Python/YAML checks, MCP tool discovery, and
+live success/failure smoke checks for all three tools passed. The local
+current-weather MCP call took 2.05 seconds; this is tool latency, not
+Agent Runtime end-to-end latency. The user reports that the final Databricks
+checks for forecast validation, both jacket cases, place precedence,
+interaction logging, dashboard access/refresh, and cleanup/retention passed.
+Reported end-to-end timings were 3 seconds for current weather, 5 seconds for
+a simple forecast, and 14 seconds for a forecast plus umbrella/jacket advice.
+The three deployed-agent demonstrations are recorded in
+[`docs/demonstrations.md`](docs/demonstrations.md).
+
+The final workspace checks are user-reported rather than independently
+reproduced in this local environment. See the
+[weather MCP quickstart](specs/001-weather-mcp-agent/quickstart.md) for the
+verification record and
+[`tasks.md`](specs/001-weather-mcp-agent/tasks.md) for task status.

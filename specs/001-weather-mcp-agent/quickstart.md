@@ -54,6 +54,16 @@ measures the local tool call only, not the agent/model end-to-end response.
 These checks do not verify deployed Agent Runtime behavior or location
 precedence across conversation turns.
 
+**Final Databricks verification (user-reported, 2026-12-13):** The updated
+agent and MCP deployment passed the forecast-length, umbrella, positive and
+negative jacket-threshold, and place-precedence scenarios. The interaction
+writer, dashboard access and refresh, cleanup schedule, grants, retention, and
+persisted-record privacy checks also passed. Reported end-to-end response
+times were 3 seconds for current weather, 5 seconds for a simple forecast, and
+14 seconds for a forecast plus umbrella/jacket advice. These workspace results
+were reported by the user and were not independently reproduced from this
+local environment.
+
 The Agent Bricks prompt source is `agent/agent/weather_prompt.py`; the copyable
 version is in `docs/agent-system-prompt.md`. A client connected directly to the
 MCP App does not automatically inherit that prompt. Add it to the client's
@@ -252,11 +262,11 @@ loading/empty/storage-error states, and that cleanup retains all records less
 than 30 days old plus the 50 newest. The writer logs a generic error without
 credential details and does not suppress the weather answer if storage fails.
 
-**Implementation note:** The Agent Runtime writer, dashboard reader/UI, and
-cleanup job are present in `agent/agent/interaction_store.py` and `dashboard/`.
-The deployed dashboard resource, dashboard read grants, cleanup service
-principal/grants, workflow deployment, and end-to-end retention checks remain
-deployment-time verification items.
+**Implementation and deployment status (user-reported, 2026-12-13):** The
+Agent Runtime writer, dashboard reader/UI, and cleanup job are implemented and
+deployed. The user reports that the dashboard resource, read grants, cleanup
+service principal and grants, workflow schedule, refresh behavior, retention,
+and privacy checks all passed.
 
 ## Expected Outcomes
 
